@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="description" content="الصديق الصيفي - رمز التميز في زمن التعدد - صناعة وتوريد المكيفات، المكيفات الكبيرة، البرادات، الصناديق المعدنية، والصناعات الكهربائية.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="الصديق الصيفي">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>الصديق الصيفي | رمز التميز في زمن التعدد</title>
+
+  <link rel="preload" as="font" type="font/ttf" href="assets/fonts/Cairo-Regular.ttf" crossorigin>
+  <link rel="preload" as="font" type="font/ttf" href="assets/fonts/Cairo-Bold.ttf" crossorigin>
+  <link rel="preload" as="image" href="assets/thumbs/alsadeeq_logo_hq_v6.webp">
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script>
+    // Clean up any legacy Flutter Service Workers if cached from earlier versions
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        if (regs && regs.length > 0) {
+          for (var i = 0; i < regs.length; i++) {
+            regs[i].unregister();
+          }
+          if (window.caches && caches.keys) {
+            caches.keys().then(function (keys) {
+              for (var j = 0; j < keys.length; j++) caches.delete(keys[j]);
+            }).catch(function () {});
+          }
+        }
+      }).catch(function () {});
+    }
+
+    // Parallel non-blocking Firestore REST preload before JS modules finish parsing
+    (function () {
+      var BASE = 'https://firestore.googleapis.com/v1/projects/unti1-4dadd/databases/(default)/documents';
+      function decodeVal(v) {
+        if (!v || typeof v !== 'object') return v;
+        if ('stringValue' in v) return v.stringValue;
+        if ('booleanValue' in v) return v.booleanValue;
+        if ('integerValue' in v) return Number(v.integerValue);
+        if ('doubleValue' in v) return Number(v.doubleValue);
+        if ('nullValue' in v) return null;
+        if ('arrayValue' in v) return (v.arrayValue.values || []).map(decodeVal);
+        if ('mapValue' in v) {
+          var out = {};
+          var fields = v.mapValue.fields || {};
+          for (var k in fields) out[k] = decodeVal(fields[k]);
+          return out;
+        }
+        return null;
+      }
+      function decodeDoc(doc) {
+        if (!doc || !doc.fields) return null;
+        var out = {};
+        for (var k in doc.fields) out[k] = decodeVal(doc.fields[k]);
+        if (!out.id && doc.name) out.id = doc.name.split('/').pop();
+        return out;
+      }
+      function timedFetch(url, opts) {
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 3500) : null;
+        var merged = Object.assign({ cache: 'no-store' }, opts || {});
+        if (ctrl) merged.signal = ctrl.signal;
+        return fetch(url, merged).finally(function () {
+          if (timer) clearTimeout(timer);
+        });
+      }
+      function fetchCol(path) {
+        return timedFetch(BASE + '/' + path)
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d || !Array.isArray(d.documents)) return null;
+            return d.documents.map(decodeDoc).filter(Boolean);
+          })
+          .catch(function () { return null; });
+      }
+      function fetchSiteContent() {
+        return timedFetch(BASE + '/site_content/global')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (doc) { return decodeDoc(doc); })
+          .catch(function () { return null; });
+      }
+      function queryCat(cid) {
+        return timedFetch(BASE + ':runQuery', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            structuredQuery: {
+              from: [{ collectionId: 'products' }],
+              where: {
+                fieldFilter: {
+                  field: { fieldPath: 'categoryId' },
+                  op: 'EQUAL',
+                  value: { stringValue: cid }
+                }
+              }
+            }
+          })
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (rows) {
+            if (!Array.isArray(rows)) return null;
+            return rows.map(function (row) { return decodeDoc(row.document); }).filter(Boolean);
+          })
+          .catch(function () { return null; });
+      }
+      function fetchProd(pid) {
+        return timedFetch(BASE + '/products/' + encodeURIComponent(pid))
+          .then(function (r) {
+            if (r.status === 404) return { found: false, data: null };
+            if (!r.ok) return null;
+            return r.json().then(function (doc) {
+              var decoded = decodeDoc(doc);
+              return decoded ? { found: true, data: decoded } : null;
+            });
+          })
+          .catch(function () { return null; });
+      }
+
+      var catsP = fetchCol('categories?pageSize=50');
+      var subsP = fetchCol('subcategories?pageSize=100');
+      var siteP = fetchSiteContent();
+      var routeStr = (window.location.hash && window.location.hash.length > 1)
+        ? window.location.hash.slice(1)
+        : window.location.pathname;
+      var catMatch = routeStr.match(/^\/category\/([^/?#]+)/);
+      var prodMatch = routeStr.match(/^\/product\/([^/?#]+)/);
+      var cmpMatch = routeStr.match(/^\/compare\/([^/?#]+)/);
+      var initialCatId = catMatch ? decodeURIComponent(catMatch[1]) : (cmpMatch ? decodeURIComponent(cmpMatch[1]) : null);
+      var initialCatP = initialCatId ? queryCat(initialCatId) : null;
+      var initialProdId = prodMatch ? decodeURIComponent(prodMatch[1]) : null;
+      var initialProdP = initialProdId ? fetchProd(initialProdId) : null;
+
+      window.__alsadeeqPreload = {
+        getCategories: function () { return catsP; },
+        getSubcategories: function () { return subsP; },
+        getSiteContent: function () { return siteP; },
+        fetchCategoryProducts: function (cid) {
+          if (initialCatP && cid === initialCatId) {
+            var p = initialCatP;
+            initialCatP = null;
+            return p;
+          }
+          return queryCat(cid);
+        },
+        fetchSingleProduct: function (pid) {
+          if (initialProdP && pid === initialProdId) {
+            var p = initialProdP;
+            initialProdP = null;
+            return p;
+          }
+          return fetchProd(pid);
+        }
+      };
+    })();
+  </script>
+</head>
+<body>
+  <!-- Floating Corner Menu Button -->
+  <button id="corner-menu-btn" class="corner-menu-btn" type="button" aria-label="فتح القائمة" aria-expanded="false">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+      <path d="M4 6h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2zm0 5h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2zm0 5h16a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2z"/>
+    </svg>
+    <span id="corner-menu-label">القائمة</span>
+  </button>
+
+  <!-- Right Slide-over Drawer -->
+  <div id="drawer-overlay" class="drawer-overlay" hidden></div>
+  <aside id="app-drawer" class="app-drawer" aria-hidden="true" aria-label="قائمة التنقل"></aside>
+
+  <!-- Main Scrollable Viewport -->
+  <div id="app-shell" class="app-shell">
+    <main id="main-content"></main>
+    <footer id="app-footer" class="site-footer"></footer>
+  </div>
+
+  <!-- Full-Screen Studio Image Viewer -->
+  <div id="studio-viewer" class="studio-viewer" hidden aria-hidden="true" role="dialog" aria-modal="true"></div>
+
+  <!-- Sticky Comparison Mini-Bar -->
+  <div id="compare-dock" class="compare-dock" hidden aria-live="polite"></div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="toast-banner" hidden role="status" aria-live="polite"></div>
+
+  <script src="js/assets_map.js"></script>
+  <script src="js/fallback_data.js"></script>
+  <script src="js/content_defaults.js"></script>
+  <script src="js/compare_specs.js"></script>
+  <script src="js/whatsapp.js"></script>
+  <script src="js/viewer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

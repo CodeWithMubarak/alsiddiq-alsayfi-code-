@@ -1,0 +1,5 @@
+/category/* /index.html 200
+/product/* /index.html 200
+/contact /index.html 200
+/contact/ /index.html 200
+/* /index.html 200

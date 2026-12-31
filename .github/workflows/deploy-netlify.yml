@@ -1,0 +1,84 @@
+name: Deploy Pure HTML Storefront & Admin to Netlify
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Netlify site target to deploy'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - storefront
+          - admin
+
+jobs:
+  verify:
+    name: Verify HTML5/CSS3/JS Bundles
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Storefront & Admin files
+        shell: bash
+        run: |
+          test -f site_html/index.html
+          test -f site_html/css/styles.css
+          test -f site_html/js/app.js
+          test -f site_html/_headers
+          test -f site_html/_redirects
+          test -f admin_html/index.html
+          test -f admin_html/css/admin.css
+          test -f admin_html/js/firebase_client.js
+          test -f admin_html/js/admin_app.js
+          test -f admin_html/_headers
+          test -f admin_html/_redirects
+          echo "Verification passed: Pure HTML+CSS+JS (No Flutter)"
+
+  deploy_storefront:
+    name: Deploy Storefront (site_html)
+    needs: verify
+    if: ${{ inputs.target == 'both' || inputs.target == 'storefront' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy Storefront to Netlify
+        shell: bash
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID_STOREFRONT }}
+        run: npx --yes netlify-cli@latest deploy --dir=site_html --prod --site="$NETLIFY_SITE_ID"
+
+  deploy_admin:
+    name: Deploy Admin Portal (admin_html)
+    needs: verify
+    if: ${{ inputs.target == 'both' || inputs.target == 'admin' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy Admin Portal to Netlify
+        shell: bash
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID_ADMIN }}
+        run: npx --yes netlify-cli@latest deploy --dir=admin_html --prod --site="$NETLIFY_SITE_ID"
