@@ -1,6 +1,6 @@
 // HTML5/CSS3/JS Admin Portal Application Logic for Alsadeeq Alsayfi
 (function () {
-  var PUBLIC_STOREFRONT_URL = 'https://alsadeeq-alsayfi.web.app';
+  var PUBLIC_STOREFRONT_URL = 'https://codewithmubarak.github.io/alsiddiq-alsayfi/';
   var CMS = window.ALSADEEQ_ADMIN_CMS;
   var FB = window.ALSADEEQ_ADMIN_FB;
 
