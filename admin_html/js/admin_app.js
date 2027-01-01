@@ -12,6 +12,8 @@
       products: [],
       siteTexts: {},
       siteMedia: {},
+      dealers: [],
+      hotspotsMap: {},
       revisions: [],
       loaded: {}
     },
@@ -571,12 +573,78 @@
     );
   }
 
+  function renderDealersTab() {
+    var dealers = state.data.dealers || [];
+    var cards = dealers.map(function (d, idx) {
+      return (
+        '<div class="entity-card">' +
+        '  <div class="entity-meta">' +
+        '    <div class="badge-row" style="margin-bottom:6px;">' +
+        '      <span class="pill green">' + esc(d.governorate || '') + '</span>' +
+        (d.district ? '<span class="pill">' + esc(d.district) + '</span>' : '') +
+        '      <span class="pill ' + (d.isVisible !== false ? 'green' : 'red') + '">' + (d.isVisible !== false ? 'ظاهر' : 'مخفي') + '</span>' +
+        '    </div>' +
+        '    <h4>' + esc(d.name) + '</h4>' +
+        '    <p>الهاتف: ' + esc(d.phone || '—') + (d.address ? ' • ' + esc(d.address) : '') + '</p>' +
+        '  </div>' +
+        '  <div class="entity-actions">' +
+        '    <button type="button" class="btn btn-outline btn-sm js-edit-dealer" data-idx="' + idx + '">تعديل</button>' +
+        '    <button type="button" class="btn btn-danger-outline btn-sm js-del-dealer" data-idx="' + idx + '">حذف</button>' +
+        '  </div>' +
+        '</div>'
+      );
+    }).join('');
+    return (
+      '<div class="panel-card">' +
+      '  <div class="panel-head">' +
+      '    <div><h2>إدارة الوكلاء ونقاط البيع (' + dealers.length + ')</h2><p class="gate-sub" style="margin:4px 0 0;">تظهر نقاط البيع المفعّلة مباشرة في صفحة «أين تجد منتجاتنا؟» للزوار.</p></div>' +
+      '    <button type="button" id="add-dealer-btn" class="btn btn-primary btn-sm">+ إضافة وكيل / نقطة بيع</button>' +
+      '  </div>' +
+      '  <div class="item-grid">' + (cards || '<p class="gate-sub">لا توجد نقاط بيع مسجلة حالياً. اضغط «إضافة وكيل / نقطة بيع» لإضافة وكيل حقيقي معتمد.</p>') + '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderHotspotsTab() {
+    var prods = state.data.products || [];
+    var hsMap = state.data.hotspotsMap || {};
+    var cards = prods.map(function (p) {
+      var custom = hsMap[p.id];
+      var ptCount = custom && Array.isArray(custom.points) ? custom.points.length : 0;
+      return (
+        '<div class="entity-card">' +
+        '  <div class="entity-top">' +
+             renderPreviewBox((custom && custom.imageUrl) || p.imageUrl, p.id, p.name) +
+        '    <div class="entity-meta">' +
+        '      <h4>' + esc(p.name) + '</h4>' +
+        '      <p>' + esc(getCategoryTitle(p.categoryId)) + '</p>' +
+        '      <div class="badge-row" style="margin-top:6px;">' +
+        '        <span class="pill ' + (ptCount ? 'green' : '') + '">' + (ptCount ? ('مخصّص: ' + ptCount + ' نقاط') : 'إعداد المصنع الافتراضي') + '</span>' +
+        '      </div>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="entity-actions">' +
+        '    <button type="button" class="btn btn-outline btn-sm js-edit-hotspots" data-id="' + esc(p.id) + '">تعديل النقاط التفاعلية والصورة</button>' +
+        '  </div>' +
+        '</div>'
+      );
+    }).join('');
+    return (
+      '<div class="panel-card">' +
+      '  <div class="panel-head"><div><h2>النقاط التفاعلية داخل صور المنتجات (+)</h2><p class="gate-sub" style="margin:4px 0 0;">عدّل الصورة الداخلية ونقاط الشرح التفاعلية لأي منتج.</p></div></div>' +
+      '  <div class="item-grid">' + (cards || '<p class="gate-sub">لا توجد منتجات محملة بعد.</p>') + '</div>' +
+      '</div>'
+    );
+  }
+
   function renderDashboard() {
     var root = document.getElementById('admin-root');
     var tabHtml = '';
     if (state.activeTab === 0) tabHtml = renderCategoriesTab();
     else if (state.activeTab === 1) tabHtml = renderProductsTab();
     else if (state.activeTab === 2) tabHtml = renderSiteContentTab();
+    else if (state.activeTab === 3) tabHtml = renderDealersTab();
+    else if (state.activeTab === 4) tabHtml = renderHotspotsTab();
     else tabHtml = renderRevisionsTab();
 
     root.innerHTML =
@@ -615,7 +683,9 @@
       '    <button type="button" class="tab-btn' + (state.activeTab === 0 ? ' active' : '') + '" data-tab="0">الأقسام الرئيسية والفرعية</button>' +
       '    <button type="button" class="tab-btn' + (state.activeTab === 1 ? ' active' : '') + '" data-tab="1">إدارة المنتجات</button>' +
       '    <button type="button" class="tab-btn' + (state.activeTab === 2 ? ' active' : '') + '" data-tab="2">محتوى الموقع وواتساب</button>' +
-      '    <button type="button" class="tab-btn' + (state.activeTab === 3 ? ' active' : '') + '" data-tab="3">سجل التعديلات</button>' +
+      '    <button type="button" class="tab-btn' + (state.activeTab === 3 ? ' active' : '') + '" data-tab="3">الوكلاء ونقاط البيع</button>' +
+      '    <button type="button" class="tab-btn' + (state.activeTab === 4 ? ' active' : '') + '" data-tab="4">النقاط التفاعلية</button>' +
+      '    <button type="button" class="tab-btn' + (state.activeTab === 5 ? ' active' : '') + '" data-tab="5">سجل التعديلات</button>' +
       '  </nav>' +
       '  <main>' + tabHtml + '</main>' +
       '</div>';
@@ -992,6 +1062,7 @@
             imageUrl: cleanGallery[0] || prod.imageUrl || '',
             galleryImages: cleanGallery,
             specifications: specsObj,
+            variantGroups: prod.variantGroups,
             isFeatured: prod.isFeatured,
             badge: prod.badge,
             sortOrder: prod.sortOrder
@@ -1236,6 +1307,37 @@
         b.onclick = function () { openSiteMediaModal(b.getAttribute('data-key')); };
       });
     } else if (state.activeTab === 3) {
+      var addDl = document.getElementById('add-dealer-btn');
+      if (addDl) addDl.onclick = function () { openDealerModal(null, -1); };
+      document.querySelectorAll('.js-edit-dealer').forEach(function (b) {
+        b.onclick = function () {
+          var idx = Number(b.getAttribute('data-idx'));
+          var d = state.data.dealers[idx];
+          if (d) openDealerModal(d, idx);
+        };
+      });
+      document.querySelectorAll('.js-del-dealer').forEach(function (b) {
+        b.onclick = async function () {
+          var idx = Number(b.getAttribute('data-idx'));
+          if (!window.confirm('هل تريد حذف نقطة البيع هذه؟')) return;
+          var next = state.data.dealers.slice();
+          next.splice(idx, 1);
+          try {
+            await FB.saveDealersList(next, 'حذف نقطة بيع');
+            showToast('تم حذف نقطة البيع بنجاح.');
+          } catch (err) {
+            showToast(FB.mapError(err), true);
+          }
+        };
+      });
+    } else if (state.activeTab === 4) {
+      document.querySelectorAll('.js-edit-hotspots').forEach(function (b) {
+        b.onclick = function () {
+          var prod = state.data.products.find(function (p) { return p.id === b.getAttribute('data-id'); });
+          if (prod) openHotspotsModal(prod);
+        };
+      });
+    } else if (state.activeTab === 5) {
       document.querySelectorAll('.js-restore-rev').forEach(function (b) {
         b.onclick = async function () {
           var rev = state.data.revisions.find(function (r) { return r.id === b.getAttribute('data-id'); });
@@ -1249,6 +1351,175 @@
         };
       });
     }
+  }
+
+  function openDealerModal(existing, idx) {
+    var dl = existing ? Object.assign({}, existing) : {
+      id: 'dealer_' + Date.now(),
+      name: '',
+      governorate: '',
+      district: '',
+      phone: '',
+      address: '',
+      mapUrl: '',
+      notes: '',
+      isVisible: true
+    };
+    var modalRoot = document.getElementById('modal-root');
+    modalRoot.hidden = false;
+    modalRoot.innerHTML =
+      '<div class="modal-card">' +
+      '  <div class="modal-head">' +
+      '    <h3>' + (idx < 0 ? 'إضافة وكيل أو نقطة بيع' : 'تعديل: ' + esc(dl.name)) + '</h3>' +
+      '    <button type="button" id="m-close" class="btn btn-ghost btn-sm">إغلاق</button>' +
+      '  </div>' +
+      '  <form id="m-dl-form">' +
+      '    <div class="form-field"><label>اسم الوكيل / نقطة البيع *</label><input id="md-name" class="form-input" required value="' + esc(dl.name) + '"></div>' +
+      '    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+      '      <div class="form-field"><label>المحافظة *</label><input id="md-gov" class="form-input" required value="' + esc(dl.governorate) + '"></div>' +
+      '      <div class="form-field"><label>المديرية *</label><input id="md-dist" class="form-input" required value="' + esc(dl.district) + '"></div>' +
+      '    </div>' +
+      '    <div class="form-field"><label>رقم الهاتف / الواتساب *</label><input id="md-phone" class="form-input" dir="ltr" required value="' + esc(dl.phone) + '"></div>' +
+      '    <div class="form-field"><label>العنوان التفصيلي</label><input id="md-addr" class="form-input" value="' + esc(dl.address) + '"></div>' +
+      '    <div class="form-field"><label>رابط الموقع على الخريطة (Google Maps اختياري)</label><input id="md-map" class="form-input" dir="ltr" value="' + esc(dl.mapUrl) + '"></div>' +
+      '    <div class="form-field"><label>ملاحظات</label><textarea id="md-notes" class="form-textarea" rows="2">' + esc(dl.notes) + '</textarea></div>' +
+      '    <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;"><input id="md-vis" type="checkbox" ' + (dl.isVisible !== false ? 'checked' : '') + '> إظهار في صفحة «أين تجد منتجاتنا؟»</label>' +
+      '    <div class="modal-foot">' +
+      '      <button type="button" id="m-cancel" class="btn btn-ghost">إلغاء</button>' +
+      '      <button type="submit" id="m-save" class="btn btn-primary">حفظ البيانات</button>' +
+      '    </div>' +
+      '  </form>' +
+      '</div>';
+    document.getElementById('m-close').onclick = closeModal;
+    document.getElementById('m-cancel').onclick = closeModal;
+    document.getElementById('m-dl-form').onsubmit = async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('m-save');
+      btn.disabled = true;
+      var nextList = state.data.dealers.slice();
+      var updated = {
+        id: dl.id || ('dealer_' + Date.now()),
+        name: document.getElementById('md-name').value.trim(),
+        governorate: document.getElementById('md-gov').value.trim(),
+        district: document.getElementById('md-dist').value.trim(),
+        phone: document.getElementById('md-phone').value.trim(),
+        address: document.getElementById('md-addr').value.trim(),
+        mapUrl: document.getElementById('md-map').value.trim(),
+        notes: document.getElementById('md-notes').value.trim(),
+        isVisible: document.getElementById('md-vis').checked
+      };
+      if (idx >= 0) nextList[idx] = updated;
+      else nextList.push(updated);
+      try {
+        await FB.saveDealersList(nextList, idx >= 0 ? 'تعديل بيانات وكيل' : 'إضافة وكيل جديد');
+        closeModal();
+        showToast('تم حفظ بيانات الوكيل في Firestore بنجاح.');
+      } catch (err) {
+        btn.disabled = false;
+        showToast(FB.mapError(err), true);
+      }
+    };
+  }
+
+  function openHotspotsModal(prod) {
+    var existing = (state.data.hotspotsMap && state.data.hotspotsMap[prod.id]) || null;
+    var cfg = existing
+      ? JSON.parse(JSON.stringify(existing))
+      : { title: 'استكشاف ' + prod.name + ' من الداخل', imageUrl: prod.imageUrl || '', points: [] };
+
+    var modalRoot = document.getElementById('modal-root');
+    modalRoot.hidden = false;
+
+    function renderHsModal() {
+      modalRoot.innerHTML =
+        '<div class="modal-card">' +
+        '  <div class="modal-head">' +
+        '    <h3>النقاط التفاعلية: ' + esc(prod.name) + '</h3>' +
+        '    <button type="button" id="m-close" class="btn btn-ghost btn-sm">إغلاق</button>' +
+        '  </div>' +
+        '  <form id="m-hs-form">' +
+        '    <div class="form-field"><label>عنوان القسم التفاعلي</label><input id="mhs-title" class="form-input" value="' + esc(cfg.title) + '"></div>' +
+        '    <div class="form-field"><label>مسار أو رابط الصورة الداخلية</label><input id="mhs-img" class="form-input" dir="ltr" value="' + esc(cfg.imageUrl) + '"></div>' +
+        '    <div class="form-field"><label>أو رفع صورة داخلية بديلة</label><input id="mhs-file" type="file" accept="image/*" class="form-input"></div>' +
+        '    <div class="form-field">' +
+        '      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+        '        <label style="margin:0;">النقاط التفاعلية (+): (' + cfg.points.length + ')</label>' +
+        '        <button type="button" id="mhs-add-pt" class="btn btn-outline btn-sm">+ إضافة نقطة (+)</button>' +
+        '      </div>' +
+               cfg.points.map(function (pt, idx) {
+                 return (
+                   '<div class="cms-field-card">' +
+                   '  <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-bottom:8px;">' +
+                   '    <input class="form-input js-hs-t" data-idx="' + idx + '" placeholder="اسم الجزء" value="' + esc(pt.title) + '">' +
+                   '    <input class="form-input js-hs-x" data-idx="' + idx + '" type="number" min="0" max="100" placeholder="X %" value="' + esc(pt.x) + '">' +
+                   '    <input class="form-input js-hs-y" data-idx="' + idx + '" type="number" min="0" max="100" placeholder="Y %" value="' + esc(pt.y) + '">' +
+                   '    <button type="button" class="btn btn-danger-outline btn-sm js-hs-del" data-idx="' + idx + '">حذف</button>' +
+                   '  </div>' +
+                   '  <input class="form-input js-hs-d" data-idx="' + idx + '" placeholder="شرح ومميزات هذا الجزء..." value="' + esc(pt.desc) + '">' +
+                   '</div>'
+                 );
+               }).join('') +
+        '    </div>' +
+        '    <div class="modal-foot">' +
+        '      <button type="button" id="m-cancel" class="btn btn-ghost">إلغاء</button>' +
+        '      <button type="submit" id="m-save" class="btn btn-primary">حفظ النقاط التفاعلية</button>' +
+        '    </div>' +
+        '  </form>' +
+        '</div>';
+
+      function syncHsInputs() {
+        cfg.title = document.getElementById('mhs-title').value;
+        cfg.imageUrl = document.getElementById('mhs-img').value;
+        document.querySelectorAll('.js-hs-t').forEach(function (inp) { cfg.points[Number(inp.getAttribute('data-idx'))].title = inp.value; });
+        document.querySelectorAll('.js-hs-d').forEach(function (inp) { cfg.points[Number(inp.getAttribute('data-idx'))].desc = inp.value; });
+        document.querySelectorAll('.js-hs-x').forEach(function (inp) { cfg.points[Number(inp.getAttribute('data-idx'))].x = Number(inp.value || 50); });
+        document.querySelectorAll('.js-hs-y').forEach(function (inp) { cfg.points[Number(inp.getAttribute('data-idx'))].y = Number(inp.value || 50); });
+      }
+
+      document.getElementById('m-close').onclick = closeModal;
+      document.getElementById('m-cancel').onclick = closeModal;
+      document.getElementById('mhs-file').onchange = async function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        syncHsInputs();
+        try {
+          cfg.imageUrl = await compressImageFile(f);
+          renderHsModal();
+          showToast('تم تجهيز الصورة الداخلية. اضغط حفظ لاعتمادها.');
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      };
+      document.getElementById('mhs-add-pt').onclick = function () {
+        syncHsInputs();
+        cfg.points.push({ x: 50, y: 50, title: '', desc: '' });
+        renderHsModal();
+      };
+      document.querySelectorAll('.js-hs-del').forEach(function (b) {
+        b.onclick = function () {
+          syncHsInputs();
+          cfg.points.splice(Number(b.getAttribute('data-idx')), 1);
+          renderHsModal();
+        };
+      });
+      document.getElementById('m-hs-form').onsubmit = async function (e) {
+        e.preventDefault();
+        syncHsInputs();
+        cfg.points = cfg.points.filter(function (p) { return String(p.title || '').trim(); });
+        var btn = document.getElementById('m-save');
+        btn.disabled = true;
+        try {
+          await FB.saveProductHotspots(prod.id, cfg);
+          closeModal();
+          showToast('تم حفظ النقاط التفاعلية للمنتج.');
+        } catch (err) {
+          btn.disabled = false;
+          showToast(FB.mapError(err), true);
+        }
+      };
+    }
+
+    renderHsModal();
   }
 
   function renderApp() {

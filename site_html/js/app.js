@@ -39,7 +39,30 @@
     drawerOpen: false,
     compareByCategory: loadInitialCompareState(),
     compareDiffOnly: false,
-    comparePickerOpen: false
+    comparePickerOpen: false,
+    selectedOptionsByProduct: {},
+    activeHotspotProductId: '',
+    activeHotspotIdx: 0,
+    hotspotsMap: {},
+    hotspotsLoaded: false,
+    dealers: [],
+    dealersLoaded: false,
+    dealersGov: '',
+    dealersDist: '',
+    dealersSearch: '',
+    roomFinder: { length: '4', width: '4', height: '3', wall: 'musallah', result: null },
+    customOrder: {
+      type: 'neck',
+      depth: '30',
+      height: '35',
+      width: '53',
+      lengthM: '3',
+      thickness: '1.2',
+      finish: 'صاج مجلفن بطلاء حراري',
+      accessory: 'قياسي',
+      qty: '1',
+      notes: ''
+    }
   };
 
   function escapeHtml(str) {
@@ -131,12 +154,12 @@
   }
 
   function isProductCompared(product) {
-    if (!product || !window.ALSADEEQ_COMPARE || !window.ALSADEEQ_COMPARE.isSupportedCategory(product.categoryId)) return false;
+    if (!product || !window.ALSADEEQ_COMPARE || !window.ALSADEEQ_COMPARE.isComparableProduct(product)) return false;
     return getCompareIds(product.categoryId).indexOf(product.id) !== -1;
   }
 
   function toggleCompareProduct(product) {
-    if (!product || !window.ALSADEEQ_COMPARE || !window.ALSADEEQ_COMPARE.isSupportedCategory(product.categoryId)) return;
+    if (!product || !window.ALSADEEQ_COMPARE || !window.ALSADEEQ_COMPARE.isComparableProduct(product)) return;
     var list = state.compareByCategory[product.categoryId] || [];
     var idx = list.indexOf(product.id);
     if (idx !== -1) {
@@ -178,22 +201,23 @@
   function resolveCompareProducts(categoryId) {
     var ids = getCompareIds(categoryId);
     var fbProds = (window.ALSADEEQ_FALLBACK_CATALOG && window.ALSADEEQ_FALLBACK_CATALOG.products) || [];
+    var cmp = window.ALSADEEQ_COMPARE;
     var res = [];
     ids.forEach(function (id) {
       var p = state.productsById[id] || fbProds.find(function (x) { return x.id === id; });
-      if (p && p.categoryId === categoryId) res.push(p);
+      if (p && p.categoryId === categoryId && (!cmp || cmp.isComparableProduct(p))) res.push(p);
     });
     return res;
   }
 
   function activeDockCategory(route) {
-    if (!route || route.type === 'compare') return null;
+    if (!route || route.type === 'compare' || route.type === 'room_finder' || route.type === 'custom_order' || route.type === 'dealers' || route.type === 'about' || route.type === 'contact') return null;
     if (route.type === 'category' && window.ALSADEEQ_COMPARE.isSupportedCategory(route.categoryId)) {
       return getCompareIds(route.categoryId).length ? route.categoryId : null;
     }
     if (route.type === 'product') {
       var p = state.productsById[route.productId];
-      if (p && window.ALSADEEQ_COMPARE.isSupportedCategory(p.categoryId) && getCompareIds(p.categoryId).length) {
+      if (p && window.ALSADEEQ_COMPARE.isComparableProduct(p) && getCompareIds(p.categoryId).length) {
         return p.categoryId;
       }
     }
@@ -409,6 +433,9 @@
     var prodMatch = path.match(/^\/product\/([^/]+)/);
     if (prodMatch) return { type: 'product', productId: decodeURIComponent(prodMatch[1]), photo: parseInt(query.photo || '', 10) || null, path: path };
     if (path === '/about') return { type: 'about', path: '/about' };
+    if (path === '/room-finder') return { type: 'room_finder', path: '/room-finder' };
+    if (path === '/custom-order') return { type: 'custom_order', path: '/custom-order' };
+    if (path === '/dealers') return { type: 'dealers', path: '/dealers' };
     if (path === '/contact') return { type: 'contact', path: path };
     return { type: 'home', path: '/' };
   }
@@ -509,6 +536,15 @@
           svgIcon('grid', 22) + '<span>' + escapeHtml(getText('navCategories')) + '</span>' +
         '</button>' +
         '<div class="drawer-sublist">' + catsHtml + '</div>' +
+        '<button type="button" class="drawer-tile ' + (route.type === 'room_finder' ? 'active' : '') + '" data-nav="/room-finder">' +
+          svgIcon('tune', 22) + '<span>اعثر على المكيف المناسب</span>' +
+        '</button>' +
+        '<button type="button" class="drawer-tile ' + (route.type === 'custom_order' ? 'active' : '') + '" data-nav="/custom-order">' +
+          svgIcon('book', 22) + '<span>تصميم طلب حسب المقاس</span>' +
+        '</button>' +
+        '<button type="button" class="drawer-tile ' + (route.type === 'dealers' ? 'active' : '') + '" data-nav="/dealers">' +
+          svgIcon('pin', 22) + '<span>أين تجد منتجاتنا؟</span>' +
+        '</button>' +
         '<button type="button" class="drawer-tile ' + (route.type === 'about' ? 'active' : '') + '" data-nav="/about">' +
           svgIcon('factory', 22) + '<span>' + escapeHtml(getText('homeAboutBtn', 'تعرّف على المصنع')) + '</span>' +
         '</button>' +
@@ -594,6 +630,9 @@
           '<div class="footer-col-links">' +
             '<h4 class="footer-heading">' + escapeHtml(getText('footerQuickLinksTitle')) + '</h4>' +
             '<button type="button" class="footer-link" data-nav="/">' + escapeHtml(getText('navHome')) + '</button>' +
+            '<button type="button" class="footer-link" data-nav="/room-finder">اعثر على المكيف المناسب</button>' +
+            '<button type="button" class="footer-link" data-nav="/custom-order">تصميم طلب حسب المقاس</button>' +
+            '<button type="button" class="footer-link" data-nav="/dealers">أين تجد منتجاتنا؟</button>' +
             '<button type="button" class="footer-link" data-nav="/about">' + escapeHtml(getText('homeAboutBtn', 'تعرّف على المصنع')) + '</button>' +
             '<button type="button" class="footer-link" data-nav="/contact">' + escapeHtml(getText('navContact')) + '</button>' +
             '<button type="button" class="footer-link" data-nav="#categories">' + escapeHtml(getText('navCategories')) + '</button>' +
@@ -750,6 +789,29 @@
         '</div>' +
       '</section>' +
 
+      '<section class="home-tools-section">' +
+        '<div class="home-tools-grid">' +
+          '<article class="tool-glass-card interactive" data-tool-nav="/room-finder" tabindex="0" role="button">' +
+            '<div class="tool-glass-icon">' + svgIcon('tune', 22) + '</div>' +
+            '<h3 class="tool-glass-title">اعثر على المكيف المناسب لغرفتك</h3>' +
+            '<p class="tool-glass-desc">أدخل أبعاد غرفتك ونوع الجدار (مسلح أو طين) لترشيح المكيف المعتمد وفق مساحات المصنع.</p>' +
+            '<span class="tool-glass-link">ابدأ الاختيار الآن ' + svgIcon('arrow_left', 16) + '</span>' +
+          '</article>' +
+          '<article class="tool-glass-card interactive" data-tool-nav="/custom-order" tabindex="0" role="button">' +
+            '<div class="tool-glass-icon brown">' + svgIcon('book', 22) + '</div>' +
+            '<h3 class="tool-glass-title">تصميم طلب حسب المقاس</h3>' +
+            '<p class="tool-glass-desc">أداة مخصصة للمهندسين والمشاريع لتجهيز مواصفات الرقاب والدكتات والطبلونات والكيبل تري عبر واتساب.</p>' +
+            '<span class="tool-glass-link">صمّم طلبك ' + svgIcon('arrow_left', 16) + '</span>' +
+          '</article>' +
+          '<article class="tool-glass-card interactive" data-tool-nav="/dealers" tabindex="0" role="button">' +
+            '<div class="tool-glass-icon">' + svgIcon('pin', 22) + '</div>' +
+            '<h3 class="tool-glass-title">أين تجد منتجاتنا؟</h3>' +
+            '<p class="tool-glass-desc">استعرض الوكلاء المعتمدين ونقاط البيع المتوفرة حسب المحافظة والمديرية مع أرقام التواصل والموقع.</p>' +
+            '<span class="tool-glass-link">دليل نقاط البيع ' + svgIcon('arrow_left', 16) + '</span>' +
+          '</article>' +
+        '</div>' +
+      '</section>' +
+
       '<section class="palm-section">' +
         '<div class="palm-inner">' +
           '<div class="palm-hero-grid">' +
@@ -872,6 +934,12 @@
     main.querySelectorAll('.glass-card').forEach(function (card) {
       card.addEventListener('click', function () {
         navigate('/category/' + card.getAttribute('data-cat-id'));
+      });
+    });
+
+    main.querySelectorAll('[data-tool-nav]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        navigate(el.getAttribute('data-tool-nav'));
       });
     });
 
@@ -1061,6 +1129,27 @@
         '</div>';
     }
 
+    var contextBannerHtml = '';
+    if (categoryId === 'air_conditioners' || categoryId === 'large_air_conditioners') {
+      contextBannerHtml =
+        '<div class="context-tool-banner tool-glass-card">' +
+          '<div>' +
+            '<h3>غير متأكد من المقاس المناسب لغرفتك؟</h3>' +
+            '<p>استخدم أداة «اعثر على المكيف المناسب لغرفتك» لحساب الترشيح المعتمد حسب الطول والعرض ونوع الجدار.</p>' +
+          '</div>' +
+          '<button type="button" class="btn-primary" id="cat-go-room-finder">' + svgIcon('tune', 18) + '<span>حاسبة اختيار المكيف</span></button>' +
+        '</div>';
+    } else if (categoryId === 'boxes' || categoryId === 'electrical_industries' || categoryId === 'cat_1798021839008') {
+      contextBannerHtml =
+        '<div class="context-tool-banner tool-glass-card">' +
+          '<div>' +
+            '<h3>هل لديك مقاسات هندسية خاصة لمشروعك؟</h3>' +
+            '<p>جهّز طلب عرض سعر حسب المقاس والسماكة والكمية عبر أداة المهندسين والمشاريع.</p>' +
+          '</div>' +
+          '<button type="button" class="btn-primary" id="cat-go-custom-order">' + svgIcon('book', 18) + '<span>تصميم طلب حسب المقاس</span></button>' +
+        '</div>';
+    }
+
     main.innerHTML =
       '<div class="cat-banner">' +
         '<div class="cat-banner-inner">' +
@@ -1085,8 +1174,17 @@
         sectionTitleHtml +
         '<div class="products-grid">' + cardsHtml + '</div>' +
         cmpSectionHtml +
+        contextBannerHtml +
         '<div class="back-home-wrap"><button type="button" class="btn-back-outline" id="cat-footer-home">' + svgIcon('arrow_forward', 18) + '<span>' + escapeHtml(getText('backToHomeFull')) + '</span></button></div>' +
       '</div>';
+
+    var catRfBtn = document.getElementById('cat-go-room-finder');
+    if (catRfBtn) catRfBtn.addEventListener('click', function () { navigate('/room-finder'); });
+    var catCoBtn = document.getElementById('cat-go-custom-order');
+    if (catCoBtn) catCoBtn.addEventListener('click', function () {
+      state.customOrder.type = (categoryId === 'electrical_industries') ? 'panel' : ((categoryId === 'cat_1798021839008') ? 'tray' : 'box');
+      navigate('/custom-order');
+    });
 
     if (isCmpSupported) {
       main.querySelectorAll('[data-cat-cmp-rm]').forEach(function (btn) {
@@ -1155,6 +1253,41 @@
     var cat = getCategoryById(product.categoryId);
     var sub = getSubcategoryById(product.subcategoryId);
     var images = collectProductImages(product);
+    var tools = window.ALSADEEQ_TOOLS;
+    var optionGroups = tools ? tools.getProductOptionGroups(product) : [];
+
+    if (optionGroups.length && !state.selectedOptionsByProduct[product.id]) {
+      var initSel = {};
+      optionGroups.forEach(function (grp) {
+        if (grp.options && grp.options.length) initSel[grp.id] = grp.options[0].id;
+      });
+      state.selectedOptionsByProduct[product.id] = initSel;
+    }
+    var curSelMap = state.selectedOptionsByProduct[product.id] || {};
+    var selectedOptionsList = [];
+    var highlightedSpecKeys = {};
+    var previewPhotoHint = null;
+    var previewOptionNote = '';
+
+    var effectiveSpecs = (window.ALSADEEQ_COMPARE && window.ALSADEEQ_COMPARE.isComparableProduct(product))
+      ? window.ALSADEEQ_COMPARE.getEffectiveSpecsMap(product)
+      : Object.assign({}, product.specifications || {});
+
+    optionGroups.forEach(function (grp) {
+      var chosenId = curSelMap[grp.id];
+      var opt = (grp.options || []).find(function (o) { return o.id === chosenId; }) || (grp.options && grp.options[0]);
+      if (opt) {
+        selectedOptionsList.push({ label: grp.label, value: opt.label, specKey: grp.specKey, photoIndex: opt.photoIndex });
+        if (grp.specKey && opt.specValue) {
+          effectiveSpecs[grp.specKey] = opt.specValue;
+          highlightedSpecKeys[grp.specKey] = true;
+        }
+        if (opt.photoIndex != null && opt.photoIndex < images.length) {
+          previewPhotoHint = opt.photoIndex;
+        }
+        if (opt.sideNote) previewOptionNote = opt.sideNote;
+      }
+    });
 
     var wa1 = getNonEmptyText('whatsappPrimary', '777416219');
     var wa2 = getNonEmptyText('whatsappSecondary', '780461000');
@@ -1164,7 +1297,38 @@
     var cleanWa2 = wa2.replace(/\s+/g, '');
     var cleanTel1 = tel1.replace(/\s+/g, '');
     var cleanTel2 = tel2.replace(/\s+/g, '');
-    var genericWaMsg = encodeURIComponent('السلام عليكم ورحمة الله وبركاته، أود الاستفسار وطلب ' + product.name + ' من الصديق الصيفي.');
+    var optsSummary = selectedOptionsList.length
+      ? (' (' + selectedOptionsList.map(function (o) { return o.label + ': ' + o.value; }).join(' • ') + ')')
+      : '';
+    var genericWaMsg = encodeURIComponent('السلام عليكم ورحمة الله وبركاته، أود الاستفسار وطلب ' + product.name + optsSummary + ' من الصديق الصيفي.');
+
+    var optionsHtml = '';
+    if (optionGroups.length) {
+      optionsHtml = '<div class="pd-options-card tool-glass-card" id="pd-options-box">' +
+        '<div class="pd-options-head"><span style="color:var(--primary-green);display:inline-flex">' + svgIcon('tune', 20) + '</span><h3>خيارات ومواصفات المنتج</h3></div>' +
+        optionGroups.map(function (grp) {
+          var activeId = curSelMap[grp.id] || (grp.options[0] && grp.options[0].id);
+          return '<div class="pd-opt-group">' +
+            '<span class="pd-opt-label">' + escapeHtml(grp.label) + '</span>' +
+            '<div class="pd-opt-pills">' +
+              (grp.options || []).map(function (opt) {
+                var isAct = opt.id === activeId;
+                return '<button type="button" class="pd-opt-pill' + (isAct ? ' active' : '') + '" data-opt-grp="' + escapeHtml(grp.id) + '" data-opt-id="' + escapeHtml(opt.id) + '">' +
+                  (isAct ? svgIcon('check', 15) : '') +
+                  '<span>' + escapeHtml(opt.label) + '</span>' +
+                '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>';
+        }).join('') +
+        (previewOptionNote || previewPhotoHint != null
+          ? '<div class="pd-opt-preview-note">' +
+              '<span>' + escapeHtml(previewOptionNote || ('تم تحديث المواصفات ورسالة واتساب للخيار: ' + selectedOptionsList.map(function (o) { return o.value; }).join(' / '))) + '</span>' +
+              (previewPhotoHint != null ? '<button type="button" class="link-btn" id="pd-opt-view-photo" style="background:none;border:none;color:var(--primary-green);font-weight:800;cursor:pointer;">عرض الصورة التوضيحية للخيار ←</button>' : '') +
+            '</div>'
+          : '') +
+      '</div>';
+    }
 
     var galleryHtml = images.map(function (img, idx) {
       var loadingAttr = (idx < 2 || initialPhoto === idx + 1) ? 'eager' : 'lazy';
@@ -1180,7 +1344,44 @@
       '</div>';
     }).join('');
 
-    var hasSpecs = product.specifications && Object.keys(product.specifications).length > 0;
+    var hsConfig = tools ? tools.resolveHotspotsForProduct(product, state.hotspotsMap) : null;
+    var hotspotsHtml = '';
+    if (hsConfig && Array.isArray(hsConfig.points) && hsConfig.points.length) {
+      if (state.activeHotspotProductId !== product.id) {
+        state.activeHotspotProductId = product.id;
+        state.activeHotspotIdx = 0;
+      }
+      var curPtIdx = Math.min(state.activeHotspotIdx || 0, hsConfig.points.length - 1);
+      var activePt = hsConfig.points[curPtIdx];
+      hotspotsHtml =
+        '<section class="hotspot-section tool-glass-card" id="pd-hotspots-section">' +
+          '<div class="hotspot-head">' +
+            '<h3>' + escapeHtml(hsConfig.title || 'استكشاف المنتج من الداخل') + '</h3>' +
+            '<span>اضغط على أي علامة (+) لاستعراض تفاصيل الجزء ومميزاته</span>' +
+          '</div>' +
+          '<div class="hotspot-layout">' +
+            '<div class="hotspot-stage">' +
+              '<img src="' + escapeHtml(fastAsset(hsConfig.imageUrl)) + '" alt="' + escapeHtml(hsConfig.title || product.name) + '">' +
+              hsConfig.points.map(function (pt, idx) {
+                return '<button type="button" class="hotspot-pin' + (idx === curPtIdx ? ' active' : '') + '" data-hs-idx="' + idx + '" style="left:' + Number(pt.x || 50) + '%;top:' + Number(pt.y || 50) + '%" aria-label="' + escapeHtml(pt.title) + '">+</button>';
+              }).join('') +
+            '</div>' +
+            '<div class="hotspot-detail-panel">' +
+              '<span class="tool-tag-pill">نقطة رقم ' + (curPtIdx + 1) + ' من ' + hsConfig.points.length + '</span>' +
+              '<h4 class="hotspot-detail-title">' + escapeHtml(activePt.title) + '</h4>' +
+              '<p class="hotspot-detail-desc">' + escapeHtml(activePt.desc) + '</p>' +
+              '<div class="hotspot-list-nav">' +
+                hsConfig.points.map(function (pt, idx) {
+                  return '<button type="button" class="hotspot-nav-btn' + (idx === curPtIdx ? ' active' : '') + '" data-hs-idx="' + idx + '">' + escapeHtml(pt.title) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
+    }
+
+    var specKeys = Object.keys(effectiveSpecs || {});
+    var hasSpecs = specKeys.length > 0;
     var hasTextInfo = (product.shortDescription && product.shortDescription.trim()) ||
                       (product.detailedDescription && product.detailedDescription.trim()) ||
                       (product.code && product.code.trim()) ||
@@ -1201,15 +1402,28 @@
       }
       var specsCard = '';
       if (hasSpecs) {
-        var rows = Object.keys(product.specifications).map(function (k) {
-          return '<tr><td>' + escapeHtml(k) + '</td><td>' + escapeHtml(product.specifications[k]) + '</td></tr>';
+        var rows = specKeys.map(function (k) {
+          var cls = highlightedSpecKeys[k] ? ' class="pd-spec-highlighted"' : '';
+          return '<tr' + cls + '><td>' + escapeHtml(k) + '</td><td>' + escapeHtml(effectiveSpecs[k]) + '</td></tr>';
         }).join('');
         specsCard = '<div class="pd-specs-card"><div class="pd-specs-head"><span style="color:var(--primary-green);display:inline-flex">' + svgIcon('tune', 22) + '</span><h3>' + escapeHtml(getText('technicalSpecsTitle')) + '</h3></div><table class="pd-specs-table">' + rows + '</table></div>';
       }
       infoStackHtml = '<div class="pd-info-stack">' + descCard + specsCard + '</div>';
     }
 
-    var canCompare = window.ALSADEEQ_COMPARE && window.ALSADEEQ_COMPARE.isSupportedCategory(product.categoryId);
+    var pdCustomBannerHtml = '';
+    if (product.id === 'prod_1798270216917' || product.categoryId === 'electrical_industries' || product.categoryId === 'cat_1798021839008') {
+      pdCustomBannerHtml =
+        '<div class="context-tool-banner tool-glass-card">' +
+          '<div>' +
+            '<h3>اطلب التفصيل حسب المقاسات الهندسية لموقعك</h3>' +
+            '<p>استخدم أداة تصميم الطلب حسب المقاس لإدخال الطول والعرض والارتفاع والسماكة وإرسالها مباشرة إلى الواتساب.</p>' +
+          '</div>' +
+          '<button type="button" class="btn-primary" id="pd-go-custom-order">' + svgIcon('book', 18) + '<span>تصميم طلب حسب المقاس</span></button>' +
+        '</div>';
+    }
+
+    var canCompare = window.ALSADEEQ_COMPARE && window.ALSADEEQ_COMPARE.isComparableProduct(product);
     var isCompared = canCompare && isProductCompared(product);
     var pdHeaderHtml = canCompare
       ? '<div class="pd-header-row">' +
@@ -1230,7 +1444,10 @@
           '<span class="crumb-current">' + escapeHtml(product.name) + '</span>' +
         '</div>' +
         pdHeaderHtml +
+        optionsHtml +
         '<div class="pd-gallery-stack">' + galleryHtml + '</div>' +
+        hotspotsHtml +
+        pdCustomBannerHtml +
         infoStackHtml +
         '<div class="pd-inquiry-box">' +
           '<div class="pd-inquiry-head">' + svgIcon('support', 26) + '<h3>' + escapeHtml(getText('directInquiryTitle')) + '</h3></div>' +
@@ -1272,11 +1489,45 @@
           imageIndex: idx,
           category: cat,
           subcategory: sub,
+          selectedOptions: selectedOptionsList,
           getText: getText
         });
         window.open(waUrl, '_blank', 'noopener');
       });
     });
+
+    main.querySelectorAll('[data-opt-grp]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var gid = btn.getAttribute('data-opt-grp');
+        var oid = btn.getAttribute('data-opt-id');
+        if (!state.selectedOptionsByProduct[product.id]) state.selectedOptionsByProduct[product.id] = {};
+        state.selectedOptionsByProduct[product.id][gid] = oid;
+        renderCurrentRoute();
+      });
+    });
+
+    var optPhotoBtn = document.getElementById('pd-opt-view-photo');
+    if (optPhotoBtn && previewPhotoHint != null) {
+      optPhotoBtn.addEventListener('click', function () {
+        window.ALSADEEQ_VIEWER.open(images, previewPhotoHint);
+      });
+    }
+
+    main.querySelectorAll('[data-hs-idx]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        state.activeHotspotProductId = product.id;
+        state.activeHotspotIdx = parseInt(el.getAttribute('data-hs-idx'), 10) || 0;
+        renderCurrentRoute();
+      });
+    });
+
+    var pdCustomBtn = document.getElementById('pd-go-custom-order');
+    if (pdCustomBtn) {
+      pdCustomBtn.addEventListener('click', function () {
+        state.customOrder.type = (product.categoryId === 'electrical_industries') ? 'panel' : ((product.categoryId === 'cat_1798021839008') ? 'tray' : 'neck');
+        navigate('/custom-order');
+      });
+    }
 
     // Auto-scroll and open Studio Image Viewer on ?photo=N deep link
     var photoSig = product.id + ':' + (initialPhoto || '');
@@ -1358,7 +1609,7 @@
     var waPhone = getNonEmptyText('whatsappPrimary', '777416219');
 
     var availableToAdd = allCatProducts.filter(function (ap) {
-      return !selected.some(function (sp) { return sp.id === ap.id; });
+      return cmp.isComparableProduct(ap) && !selected.some(function (sp) { return sp.id === ap.id; });
     });
 
     var pickerHtml = '';
@@ -1559,6 +1810,335 @@
     });
   }
 
+  function renderRoomFinder(main) {
+    var rf = state.roomFinder;
+    var tools = window.ALSADEEQ_TOOLS;
+    var cmp = window.ALSADEEQ_COMPARE;
+    var waPhone = getNonEmptyText('whatsappPrimary', '777416219');
+
+    var pool = [];
+    var seen = {};
+    var fbProds = (window.ALSADEEQ_FALLBACK_CATALOG && window.ALSADEEQ_FALLBACK_CATALOG.products) || [];
+    Object.keys(state.productsById).forEach(function (k) {
+      var p = state.productsById[k];
+      if (p && (p.categoryId === 'air_conditioners' || p.categoryId === 'large_air_conditioners')) {
+        pool.push(p);
+        seen[p.id] = true;
+      }
+    });
+    fbProds.forEach(function (p) {
+      if ((p.categoryId === 'air_conditioners' || p.categoryId === 'large_air_conditioners') && !seen[p.id]) {
+        pool.push(p);
+      }
+    });
+
+    var evalOut = tools ? tools.evaluateRoomRecommendation(rf.length, rf.width, rf.height, rf.wall, pool) : { valid: false };
+
+    var resultsHtml = '';
+    if (evalOut.valid) {
+      var cardsHtml = evalOut.recommendations.map(function (rec) {
+        var p = rec.product;
+        var specs = cmp ? cmp.getEffectiveSpecsMap(p) : (p.specifications || {});
+        var isCmp = cmp && cmp.isComparableProduct(p);
+        var inCmp = isCmp && isProductCompared(p);
+        return '<article class="tool-result-card tool-glass-card">' +
+          '<span class="tool-tag-pill">' + escapeHtml(rec.tag) + ' • تغطية معتمدة: ' + escapeHtml(rec.coverage) + '</span>' +
+          '<div class="tool-result-media"><img src="' + escapeHtml(fastAsset(p.imageUrl)) + '" alt="' + escapeHtml(p.name) + '"></div>' +
+          '<h3 class="tool-glass-title">' + escapeHtml(p.name) + '</h3>' +
+          '<p class="tool-glass-desc">' +
+            'تدفق الهواء: ' + escapeHtml(specs['تدفق الهواء'] || 'حسب الموديل') +
+            ' • حوض الماء: ' + escapeHtml(specs['سعة حوض الماء'] || '—') +
+            (specs['أبعاد الظرف'] ? ('<br>أبعاد الظرف: ' + escapeHtml(specs['أبعاد الظرف'])) : '') +
+            (specs['أبعاد الرقبة'] ? ('<br>أبعاد الرقبة: ' + escapeHtml(specs['أبعاد الرقبة'])) : '') +
+          '</p>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+            '<button type="button" class="btn-primary btn-sm" data-rf-view="' + escapeHtml(p.id) + '">عرض المنتج</button>' +
+            (isCmp ? '<button type="button" class="btn-outline-green btn-sm" data-rf-cmp="' + escapeHtml(p.id) + '">' + (inCmp ? '✓ في المقارنة' : '+ إضافة للمقارنة') + '</button>' : '') +
+            '<button type="button" class="compact-wa-btn" data-rf-wa="' + escapeHtml(p.id) + '">' + svgIcon('chat', 14) + '<span>واتساب</span></button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      resultsHtml =
+        '<div class="tool-glass-card" style="margin-top:20px;border-radius:20px;padding:22px;">' +
+          '<h2 style="margin:0 0 6px;font-size:19px;">النتيجة المعتمدة للغرفة (المساحة: ' + evalOut.area.toFixed(1) + ' م² • نوع الجدار: ' + (rf.wall === 'clay' ? 'جدار طين' : 'جدار مسلح') + ')</h2>' +
+          (evalOut.heightAdvisory ? '<div class="tool-alert-note">' + escapeHtml(evalOut.heightAdvisory) + '</div>' : '') +
+          (evalOut.note ? '<div class="tool-alert-note">' + escapeHtml(evalOut.note) + '</div>' : '') +
+          '<div class="tool-results-grid">' + cardsHtml + '</div>' +
+        '</div>';
+    } else if (evalOut.error) {
+      resultsHtml = '<div class="tool-alert-note">' + escapeHtml(evalOut.error) + '</div>';
+    }
+
+    main.innerHTML =
+      '<div class="cat-banner"><div class="cat-banner-inner">' +
+        '<div class="breadcrumbs">' +
+          '<button type="button" class="crumb-btn" id="rf-home">' + svgIcon('arrow_forward', 16) + '<span>' + escapeHtml(getText('backToHome')) + '</span></button>' +
+          '<span class="crumb-sep">/</span><span class="crumb-current">اعثر على المكيف المناسب لغرفتك</span>' +
+        '</div>' +
+        '<h1 class="cat-title">اعثر على المكيف المناسب لغرفتك</h1>' +
+        '<p class="sh-subtitle" style="margin:6px 0 0;">ترشيح دقيق مبني فقط على مساحات التغطية المعتمدة في كتالوجات المصنع (12 م² خمس • 18 م² ربع • 24 م² ثلث • 160 م² كبير).</p>' +
+      '</div></div>' +
+      '<div class="tool-page-wrap">' +
+        '<form class="tool-glass-card" id="rf-form" style="border-radius:20px;padding:24px;">' +
+          '<div class="tool-form-grid">' +
+            '<div class="form-group"><label for="rf-len">طول الغرفة (بالمتر)</label><input id="rf-len" class="form-control" type="number" step="0.1" min="0.5" value="' + escapeHtml(rf.length) + '" required></div>' +
+            '<div class="form-group"><label for="rf-wid">عرض الغرفة (بالمتر)</label><input id="rf-wid" class="form-control" type="number" step="0.1" min="0.5" value="' + escapeHtml(rf.width) + '" required></div>' +
+            '<div class="form-group"><label for="rf-hei">ارتفاع الغرفة (بالمتر)</label><input id="rf-hei" class="form-control" type="number" step="0.1" min="1" value="' + escapeHtml(rf.height) + '" required></div>' +
+            '<div class="form-group"><label for="rf-wall">نوع الجدار</label>' +
+              '<select id="rf-wall" class="form-control">' +
+                '<option value="musallah"' + (rf.wall === 'musallah' ? ' selected' : '') + '>جدار مسلح (عمق الرقبة 30 سم)</option>' +
+                '<option value="clay"' + (rf.wall === 'clay' ? ' selected' : '') + '>جدار طين (عمق الرقبة 58 سم)</option>' +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+          '<button type="submit" class="btn-primary" style="margin-top:8px;">' + svgIcon('tune', 18) + '<span>احسب المكيف المناسب الآن</span></button>' +
+        '</form>' +
+        resultsHtml +
+      '</div>';
+
+    document.getElementById('rf-home').addEventListener('click', function () { navigate('/'); });
+    document.getElementById('rf-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.roomFinder.length = document.getElementById('rf-len').value;
+      state.roomFinder.width = document.getElementById('rf-wid').value;
+      state.roomFinder.height = document.getElementById('rf-hei').value;
+      state.roomFinder.wall = document.getElementById('rf-wall').value;
+      renderCurrentRoute();
+    });
+    main.querySelectorAll('[data-rf-view]').forEach(function (b) {
+      b.addEventListener('click', function () { navigate('/product/' + b.getAttribute('data-rf-view')); });
+    });
+    main.querySelectorAll('[data-rf-cmp]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var pid = b.getAttribute('data-rf-cmp');
+        var p = pool.find(function (x) { return x.id === pid; });
+        if (p) toggleCompareProduct(p);
+      });
+    });
+    main.querySelectorAll('[data-rf-wa]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var pid = b.getAttribute('data-rf-wa');
+        var p = pool.find(function (x) { return x.id === pid; });
+        if (!p) return;
+        var extra = 'أبعاد الغرفة المدخلة: ' + state.roomFinder.length + 'م × ' + state.roomFinder.width + 'م × ارتفاع ' + state.roomFinder.height + 'م (' + (evalOut.area ? evalOut.area.toFixed(1) : '') + ' م²) — نوع الجدار: ' + (state.roomFinder.wall === 'clay' ? 'طين' : 'مسلح') + '.';
+        var waUrl = window.ALSADEEQ_WHATSAPP.buildWhatsAppUri({
+          phone: waPhone,
+          product: p,
+          imageUrl: p.imageUrl,
+          imageIndex: 0,
+          extraNote: extra,
+          getText: getText
+        });
+        window.open(waUrl, '_blank', 'noopener');
+      });
+    });
+  }
+
+  function renderCustomOrder(main) {
+    var co = state.customOrder;
+    var waPhone = getNonEmptyText('whatsappPrimary', '777416219');
+    var typeLabels = {
+      neck: 'تفصيل الرقاب والدكتات بالمقاسات الخاصة',
+      panel: 'صناديق الطبلونات واللوحات الكهربائية',
+      tray: 'حوامل الكيبلات (كيبل تري)',
+      box: 'صناديق العدادات المعدنية'
+    };
+
+    var lines = ['• نوع المنتج المطلوب: ' + (typeLabels[co.type] || co.type)];
+    if (co.type === 'tray') {
+      lines.push('• العرض: ' + co.width + ' سم × الارتفاع: ' + co.height + ' سم × الطول: ' + co.lengthM + ' متر');
+    } else {
+      lines.push('• الأبعاد المطلوبة: عمق ' + co.depth + ' سم × ارتفاع ' + co.height + ' سم × عرض ' + co.width + ' سم');
+    }
+    lines.push('• السماكة: ' + co.thickness + ' مم');
+    lines.push('• الخامة / التشطيب: ' + co.finish);
+    if (co.accessory) lines.push('• الملحقات / الخيار الإضافي: ' + co.accessory);
+    lines.push('• الكمية المطلوبة: ' + co.qty);
+    if (co.notes && co.notes.trim()) lines.push('• ملاحظات إضافية: ' + co.notes.trim());
+
+    var previewText = [
+      'السلام عليكم ورحمة الله وبركاته،',
+      'أرغب في طلب عرض سعر (استفسار تفصيل حسب المقاس) بالمواصفات التالية:',
+      ''
+    ].concat(lines).join('\n');
+
+    main.innerHTML =
+      '<div class="cat-banner"><div class="cat-banner-inner">' +
+        '<div class="breadcrumbs">' +
+          '<button type="button" class="crumb-btn" id="co-home">' + svgIcon('arrow_forward', 16) + '<span>' + escapeHtml(getText('backToHome')) + '</span></button>' +
+          '<span class="crumb-sep">/</span><span class="crumb-current">تصميم طلب حسب المقاس</span>' +
+        '</div>' +
+        '<h1 class="cat-title">تصميم طلب المنتج حسب المقاس (للمهندسين والمشاريع)</h1>' +
+        '<p class="sh-subtitle" style="margin:6px 0 0;">جهّز مواصفاتك الهندسية وأرسلها في رسالة واتساب منظمة لطلب عرض السعر (أداة تجهيز استفسار فقط وليست عملية شراء أو دفع).</p>' +
+      '</div></div>' +
+      '<div class="tool-page-wrap">' +
+        '<div class="tool-glass-card" style="border-radius:20px;padding:24px;">' +
+          '<div class="tool-form-grid">' +
+            '<div class="form-group"><label for="co-type">القسم / نوع التفصيل</label>' +
+              '<select id="co-type" class="form-control">' +
+                '<option value="neck"' + (co.type === 'neck' ? ' selected' : '') + '>الرقاب والدكتات بالمقاسات الخاصة</option>' +
+                '<option value="panel"' + (co.type === 'panel' ? ' selected' : '') + '>صناديق الطبلونات واللوحات الكهربائية</option>' +
+                '<option value="tray"' + (co.type === 'tray' ? ' selected' : '') + '>حوامل الكيبلات (كيبل تري)</option>' +
+                '<option value="box"' + (co.type === 'box' ? ' selected' : '') + '>صناديق العدادات المعدنية</option>' +
+              '</select>' +
+            '</div>' +
+            (co.type === 'tray'
+              ? '<div class="form-group"><label for="co-lenm">الطول للقطعة (متر)</label><input id="co-lenm" class="form-control" type="number" step="0.5" min="1" value="' + escapeHtml(co.lengthM) + '"></div>'
+              : '<div class="form-group"><label for="co-depth">العمق (سم)</label><input id="co-depth" class="form-control" type="number" step="1" min="1" value="' + escapeHtml(co.depth) + '"></div>') +
+            '<div class="form-group"><label for="co-height">الارتفاع (سم)</label><input id="co-height" class="form-control" type="number" step="1" min="1" value="' + escapeHtml(co.height) + '"></div>' +
+            '<div class="form-group"><label for="co-width">العرض (سم)</label><input id="co-width" class="form-control" type="number" step="1" min="1" value="' + escapeHtml(co.width) + '"></div>' +
+            '<div class="form-group"><label for="co-thick">السماكة (مم)</label><input id="co-thick" class="form-control" type="text" value="' + escapeHtml(co.thickness) + '"></div>' +
+            '<div class="form-group"><label for="co-finish">الخامة / الطلاء</label><input id="co-finish" class="form-control" type="text" value="' + escapeHtml(co.finish) + '"></div>' +
+            '<div class="form-group"><label for="co-acc">الملحقات / المواصفات الإضافية</label><input id="co-acc" class="form-control" type="text" value="' + escapeHtml(co.accessory) + '" placeholder="مثال: أكواع، تفرعات، غطاء واقي، قفل..."></div>' +
+            '<div class="form-group"><label for="co-qty">الكمية</label><input id="co-qty" class="form-control" type="number" min="1" value="' + escapeHtml(co.qty) + '"></div>' +
+          '</div>' +
+          (co.type === 'neck'
+            ? '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">' +
+                '<button type="button" class="pd-opt-pill" id="co-preset-m">مقاس رقبة المسلح القياسي (30×35×53)</button>' +
+                '<button type="button" class="pd-opt-pill" id="co-preset-c">مقاس رقبة الطين القياسي (58×35×53)</button>' +
+              '</div>'
+            : '') +
+          '<div class="form-group"><label for="co-notes">ملاحظات هندسية إضافية</label><textarea id="co-notes" class="form-control" rows="2" placeholder="مثال: نوع التركيب، موقع المشروع، مخطط خاص...">' + escapeHtml(co.notes) + '</textarea></div>' +
+          '<div style="margin-top:16px;"><strong style="display:block;margin-bottom:8px;">معاينة رسالة طلب عرض السعر:</strong><div class="tool-preview-box" id="co-preview">' + escapeHtml(previewText) + '</div></div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px;">' +
+            '<button type="button" class="compact-wa-btn" style="padding:14px 24px;font-size:15px;" id="co-send-wa">' + svgIcon('chat', 18) + '<span>إرسال طلب عرض السعر عبر واتساب</span></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    function syncCoInputs() {
+      state.customOrder.type = document.getElementById('co-type').value;
+      var dEl = document.getElementById('co-depth');
+      var lmEl = document.getElementById('co-lenm');
+      if (dEl) state.customOrder.depth = dEl.value;
+      if (lmEl) state.customOrder.lengthM = lmEl.value;
+      state.customOrder.height = document.getElementById('co-height').value;
+      state.customOrder.width = document.getElementById('co-width').value;
+      state.customOrder.thickness = document.getElementById('co-thick').value;
+      state.customOrder.finish = document.getElementById('co-finish').value;
+      state.customOrder.accessory = document.getElementById('co-acc').value;
+      state.customOrder.qty = document.getElementById('co-qty').value;
+      state.customOrder.notes = document.getElementById('co-notes').value;
+    }
+
+    document.getElementById('co-home').addEventListener('click', function () { navigate('/'); });
+    document.getElementById('co-type').addEventListener('change', function () { syncCoInputs(); renderCurrentRoute(); });
+    ['co-depth', 'co-lenm', 'co-height', 'co-width', 'co-thick', 'co-finish', 'co-acc', 'co-qty', 'co-notes'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('input', function () { syncCoInputs(); renderCustomOrder(main); });
+    });
+    var pm = document.getElementById('co-preset-m');
+    if (pm) pm.addEventListener('click', function () { state.customOrder.depth = '30'; state.customOrder.height = '35'; state.customOrder.width = '53'; renderCurrentRoute(); });
+    var pc = document.getElementById('co-preset-c');
+    if (pc) pc.addEventListener('click', function () { state.customOrder.depth = '58'; state.customOrder.height = '35'; state.customOrder.width = '53'; renderCurrentRoute(); });
+    document.getElementById('co-send-wa').addEventListener('click', function () {
+      syncCoInputs();
+      var url = window.ALSADEEQ_WHATSAPP.buildCustomOrderWhatsAppUri(waPhone, lines);
+      window.open(url, '_blank', 'noopener');
+    });
+  }
+
+  function renderDealersDirectory(main) {
+    var visibleDealers = (state.dealers || []).filter(function (d) { return d && d.isVisible !== false; });
+    var govs = [];
+    var govSeen = {};
+    visibleDealers.forEach(function (d) {
+      if (d.governorate && !govSeen[d.governorate]) { govSeen[d.governorate] = true; govs.push(d.governorate); }
+    });
+    var dists = [];
+    var distSeen = {};
+    visibleDealers.forEach(function (d) {
+      if ((!state.dealersGov || d.governorate === state.dealersGov) && d.district && !distSeen[d.district]) {
+        distSeen[d.district] = true;
+        dists.push(d.district);
+      }
+    });
+
+    var filtered = visibleDealers.filter(function (d) {
+      if (state.dealersGov && d.governorate !== state.dealersGov) return false;
+      if (state.dealersDist && d.district !== state.dealersDist) return false;
+      if (state.dealersSearch.trim()) {
+        var q = state.dealersSearch.trim().toLowerCase();
+        var hay = ((d.name || '') + ' ' + (d.governorate || '') + ' ' + (d.district || '') + ' ' + (d.address || '')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var bodyHtml = '';
+    if (!state.dealersLoaded) {
+      bodyHtml = '<div class="empty-state"><div class="spinner-ring"></div></div>';
+    } else if (!visibleDealers.length) {
+      bodyHtml =
+        '<div class="tool-glass-card" style="border-radius:20px;padding:28px;text-align:center;">' +
+          '<h2 style="margin:0 0 8px;">لا توجد نقاط بيع أو وكلاء مضافون في الدليل حالياً</h2>' +
+          '<p style="margin:0 0 18px;color:var(--text-muted);line-height:1.8;">تتم إضافة الوكلاء المعتمدين وتحديث مواقعهم وأرقامهم مباشرة من لوحة الإدارة. يمكنك التواصل مباشرة مع المصنع والمعرض الرسمي أدناه.</p>' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">' +
+            '<button type="button" class="btn-primary" id="dl-go-contact">' + svgIcon('contact', 18) + '<span>بيانات المعرض والمصنع الرسمي</span></button>' +
+          '</div>' +
+        '</div>';
+    } else {
+      bodyHtml =
+        '<div class="tool-glass-card" style="border-radius:18px;padding:18px;margin-bottom:20px;">' +
+          '<div class="tool-form-grid">' +
+            '<div class="form-group"><label for="dl-gov">المحافظة</label>' +
+              '<select id="dl-gov" class="form-control"><option value="">جميع المحافظات</option>' +
+                govs.map(function (g) { return '<option value="' + escapeHtml(g) + '"' + (state.dealersGov === g ? ' selected' : '') + '>' + escapeHtml(g) + '</option>'; }).join('') +
+              '</select>' +
+            '</div>' +
+            '<div class="form-group"><label for="dl-dist">المديرية</label>' +
+              '<select id="dl-dist" class="form-control"><option value="">جميع المديريات</option>' +
+                dists.map(function (dt) { return '<option value="' + escapeHtml(dt) + '"' + (state.dealersDist === dt ? ' selected' : '') + '>' + escapeHtml(dt) + '</option>'; }).join('') +
+              '</select>' +
+            '</div>' +
+            '<div class="form-group"><label for="dl-q">بحث</label><input id="dl-q" class="form-control" type="search" placeholder="ابحث باسم الوكيل أو العنوان..." value="' + escapeHtml(state.dealersSearch) + '"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="tool-results-grid">' +
+          (filtered.length ? filtered.map(function (d) {
+            return '<article class="tool-result-card tool-glass-card">' +
+              '<span class="tool-tag-pill">' + escapeHtml(d.governorate || '') + (d.district ? ' — ' + escapeHtml(d.district) : '') + '</span>' +
+              '<h3 class="tool-glass-title">' + escapeHtml(d.name) + '</h3>' +
+              (d.address ? '<p class="tool-glass-desc">' + svgIcon('pin', 15) + ' ' + escapeHtml(d.address) + '</p>' : '') +
+              (d.notes ? '<p class="tool-glass-desc" style="color:var(--text-muted)">' + escapeHtml(d.notes) + '</p>' : '') +
+              '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;">' +
+                (d.phone ? '<a class="pd-call-btn" href="tel:' + escapeHtml(String(d.phone).replace(/\s+/g, '')) + '">' + svgIcon('phone', 16) + '<span>' + escapeHtml(d.phone) + '</span></a>' : '') +
+                (d.mapUrl ? '<a class="btn-outline-green btn-sm" href="' + escapeHtml(d.mapUrl) + '" target="_blank" rel="noopener">' + svgIcon('pin', 15) + '<span>الموقع على الخريطة</span></a>' : '') +
+              '</div>' +
+            '</article>';
+          }).join('') : '<div class="tool-glass-card" style="padding:24px;border-radius:16px;">لا توجد نقاط بيع مطابقة للتصفية الحالية.</div>') +
+        '</div>';
+    }
+
+    main.innerHTML =
+      '<div class="cat-banner"><div class="cat-banner-inner">' +
+        '<div class="breadcrumbs">' +
+          '<button type="button" class="crumb-btn" id="dl-home">' + svgIcon('arrow_forward', 16) + '<span>' + escapeHtml(getText('backToHome')) + '</span></button>' +
+          '<span class="crumb-sep">/</span><span class="crumb-current">أين تجد منتجاتنا؟</span>' +
+        '</div>' +
+        '<h1 class="cat-title">أين تجد منتجاتنا؟ (دليل الوكلاء ونقاط البيع)</h1>' +
+        '<p class="sh-subtitle" style="margin:6px 0 0;">اختر المحافظة والمديرية للاطلاع على الوكلاء ونقاط البيع المعتمدة لمصنع الصديق الصيفي.</p>' +
+      '</div></div>' +
+      '<div class="tool-page-wrap">' + bodyHtml + '</div>';
+
+    document.getElementById('dl-home').addEventListener('click', function () { navigate('/'); });
+    var goC = document.getElementById('dl-go-contact');
+    if (goC) goC.addEventListener('click', function () { navigate('/contact'); });
+    var gSel = document.getElementById('dl-gov');
+    if (gSel) gSel.addEventListener('change', function () { state.dealersGov = gSel.value; state.dealersDist = ''; renderCurrentRoute(); });
+    var dSel = document.getElementById('dl-dist');
+    if (dSel) dSel.addEventListener('change', function () { state.dealersDist = dSel.value; renderCurrentRoute(); });
+    var qEl = document.getElementById('dl-q');
+    if (qEl) qEl.addEventListener('input', function () {
+      state.dealersSearch = qEl.value;
+      var pos = qEl.selectionStart;
+      renderCurrentRoute();
+      var next = document.getElementById('dl-q');
+      if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+    });
+  }
+
   function ensureRouteDataLoaded(route) {
     var preload = window.__alsadeeqPreload;
     if ((route.type === 'category' || route.type === 'compare') && !state.verifiedCategories[route.categoryId]) {
@@ -1575,20 +2155,62 @@
           activateFallbackCategoryProducts(cid);
         }
       });
-    } else if (route.type === 'product' && !state.verifiedProducts[route.productId]) {
-      var pid = route.productId;
-      var prodTimer = setTimeout(function () { activateFallbackSingleProduct(pid); }, 3500);
-      var sp = preload ? preload.fetchSingleProduct(pid) : Promise.resolve(null);
-      sp.then(function (res) {
-        clearTimeout(prodTimer);
-        if (res) {
-          if (res.found && res.data) mergeScopedProducts([res.data]);
-          state.verifiedProducts[pid] = true;
-          renderCurrentRoute();
-        } else {
-          activateFallbackSingleProduct(pid);
+    } else if (route.type === 'room_finder') {
+      ['air_conditioners', 'large_air_conditioners'].forEach(function (acCid) {
+        if (!state.verifiedCategories[acCid]) {
+          var acTimer = setTimeout(function () { activateFallbackCategoryProducts(acCid); }, 3500);
+          var fp = preload ? preload.fetchCategoryProducts(acCid) : Promise.resolve(null);
+          fp.then(function (items) {
+            clearTimeout(acTimer);
+            if (items) {
+              mergeScopedProducts(items, acCid);
+              state.verifiedCategories[acCid] = true;
+              renderCurrentRoute();
+            } else {
+              activateFallbackCategoryProducts(acCid);
+            }
+          });
         }
       });
+    } else if (route.type === 'product') {
+      if (!state.verifiedProducts[route.productId]) {
+        var pid = route.productId;
+        var prodTimer = setTimeout(function () { activateFallbackSingleProduct(pid); }, 3500);
+        var sp = preload ? preload.fetchSingleProduct(pid) : Promise.resolve(null);
+        sp.then(function (res) {
+          clearTimeout(prodTimer);
+          if (res) {
+            if (res.found && res.data) mergeScopedProducts([res.data]);
+            state.verifiedProducts[pid] = true;
+            renderCurrentRoute();
+          } else {
+            activateFallbackSingleProduct(pid);
+          }
+        });
+      }
+      if (!state.hotspotsLoaded && preload && preload.fetchSiteDoc) {
+        state.hotspotsLoaded = true;
+        preload.fetchSiteDoc('hotspots').then(function (doc) {
+          if (doc && doc.items && typeof doc.items === 'object') {
+            state.hotspotsMap = doc.items;
+            renderCurrentRoute();
+          }
+        });
+      }
+    } else if (route.type === 'dealers' && !state.dealersLoaded) {
+      if (preload && preload.fetchSiteDoc) {
+        var dTimer = setTimeout(function () {
+          if (!state.dealersLoaded) { state.dealersLoaded = true; renderCurrentRoute(); }
+        }, 3500);
+        preload.fetchSiteDoc('dealers').then(function (doc) {
+          clearTimeout(dTimer);
+          state.dealers = (doc && Array.isArray(doc.items)) ? doc.items : [];
+          state.dealersLoaded = true;
+          renderCurrentRoute();
+        });
+      } else {
+        state.dealersLoaded = true;
+      }
     }
   }
 
@@ -1610,6 +2232,12 @@
       renderCompare(main, route.categoryId);
     } else if (route.type === 'about') {
       renderAbout(main);
+    } else if (route.type === 'room_finder') {
+      renderRoomFinder(main);
+    } else if (route.type === 'custom_order') {
+      renderCustomOrder(main);
+    } else if (route.type === 'dealers') {
+      renderDealersDirectory(main);
     } else if (route.type === 'product') {
       renderProductDetails(main, route.productId, route.photo);
     } else if (route.type === 'contact') {

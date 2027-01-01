@@ -38,12 +38,16 @@
     products: [],
     siteTexts: {},
     siteMedia: {},
+    dealers: [],
+    hotspotsMap: {},
     revisions: [],
     loaded: {
       categories: false,
       subcategories: false,
       products: false,
       siteContent: false,
+      dealers: false,
+      hotspots: false,
       revisions: false
     }
   };
@@ -67,6 +71,8 @@
       products: currentDataState.products.slice(),
       siteTexts: Object.assign({}, currentDataState.siteTexts),
       siteMedia: Object.assign({}, currentDataState.siteMedia),
+      dealers: currentDataState.dealers.slice(),
+      hotspotsMap: Object.assign({}, currentDataState.hotspotsMap),
       revisions: currentDataState.revisions.slice(),
       loaded: Object.assign({}, currentDataState.loaded)
     };
@@ -86,12 +92,16 @@
       products: [],
       siteTexts: {},
       siteMedia: {},
+      dealers: [],
+      hotspotsMap: {},
       revisions: [],
       loaded: {
         categories: false,
         subcategories: false,
         products: false,
         siteContent: false,
+        dealers: false,
+        hotspots: false,
         revisions: false
       }
     };
@@ -231,6 +241,7 @@
           imageUrl: raw.imageUrl || '',
           galleryImages: Array.isArray(raw.galleryImages) ? raw.galleryImages.slice() : [],
           specifications: specs,
+          variantGroups: Array.isArray(raw.variantGroups) ? raw.variantGroups : undefined,
           isFeatured: Boolean(raw.isFeatured),
           badge: raw.badge || '',
           sortOrder: Number(raw.sortOrder || 0)
@@ -261,6 +272,26 @@
       currentDataState.siteTexts = texts;
       currentDataState.siteMedia = media;
       currentDataState.loaded.siteContent = true;
+      emitData();
+    }));
+
+    unsubData.push(fs.onSnapshot(fs.doc(db, 'site_content', 'dealers'), function (docSnap) {
+      var data = docSnap.exists() ? (docSnap.data() || {}) : {};
+      currentDataState.dealers = Array.isArray(data.items) ? data.items.slice() : [];
+      currentDataState.loaded.dealers = true;
+      emitData();
+    }, function () {
+      currentDataState.loaded.dealers = true;
+      emitData();
+    }));
+
+    unsubData.push(fs.onSnapshot(fs.doc(db, 'site_content', 'hotspots'), function (docSnap) {
+      var data = docSnap.exists() ? (docSnap.data() || {}) : {};
+      currentDataState.hotspotsMap = (data.items && typeof data.items === 'object') ? data.items : {};
+      currentDataState.loaded.hotspots = true;
+      emitData();
+    }, function () {
+      currentDataState.loaded.hotspots = true;
       emitData();
     }));
 
@@ -625,6 +656,9 @@
       badge: String(prodInput.badge || '').trim(),
       sortOrder: Number(prodInput.sortOrder || 0)
     };
+    if (Array.isArray(prodInput.variantGroups)) {
+      docData.variantGroups = prodInput.variantGroups;
+    }
 
     var batch = fs.writeBatch(db);
     batch.set(fs.doc(db, 'products', prodId), docData, { merge: !isNew });
@@ -859,6 +893,61 @@
     deleteProduct: deleteProduct,
     saveSiteTexts: saveSiteTexts,
     saveSiteMedia: saveSiteMedia,
+    saveDealersList: async function (itemsList, summary) {
+      requireReady();
+      var fs = mods.fs;
+      var prevCount = currentDataState.dealers.length;
+      var batch = fs.writeBatch(db);
+      batch.set(fs.doc(db, 'site_content', 'dealers'), {
+        items: itemsList,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentAuthState.email || 'admin'
+      }, { merge: true });
+      var rev = makeRevisionDoc(
+        'dealers',
+        'site_content/dealers',
+        'dealers',
+        summary || 'دليل الوكلاء ونقاط البيع',
+        'عدد النقاط السابق: ' + prevCount,
+        'عدد النقاط الحالي: ' + itemsList.length
+      );
+      batch.set(fs.doc(db, 'content_revisions', rev.id), rev);
+      await batch.commit();
+    },
+    saveProductHotspots: async function (productId, hotspotConfig) {
+      requireReady();
+      var fs = mods.fs;
+      var nextMap = Object.assign({}, currentDataState.hotspotsMap);
+      var prev = nextMap[productId] ? JSON.stringify(nextMap[productId]) : '';
+      var imgVal = hotspotConfig && hotspotConfig.imageUrl
+        ? await encodeMediaToChunks(fs.collection(db, 'site_content_media'), 'sc_media://', 'hs', hotspotConfig.imageUrl)
+        : '';
+      if (hotspotConfig && Array.isArray(hotspotConfig.points) && hotspotConfig.points.length) {
+        nextMap[productId] = {
+          title: String(hotspotConfig.title || 'استكشاف المنتج من الداخل').trim(),
+          imageUrl: imgVal,
+          points: hotspotConfig.points
+        };
+      } else {
+        delete nextMap[productId];
+      }
+      var batch = fs.writeBatch(db);
+      batch.set(fs.doc(db, 'site_content', 'hotspots'), {
+        items: nextMap,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentAuthState.email || 'admin'
+      }, { merge: true });
+      var rev = makeRevisionDoc(
+        'hotspots',
+        productId,
+        'hotspots',
+        'النقاط التفاعلية للمنتجات',
+        prev.slice(0, 180),
+        nextMap[productId] ? ('نقاط تفاعلية: ' + nextMap[productId].points.length) : 'تمت الإزالة'
+      );
+      batch.set(fs.doc(db, 'content_revisions', rev.id), rev);
+      await batch.commit();
+    },
     restoreRevision: restoreRevision,
     resolveChunkPreview: resolveChunkPreview,
     getCurrentData: function () { return currentDataState; },

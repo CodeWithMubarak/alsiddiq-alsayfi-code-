@@ -14,6 +14,17 @@ window.ALSADEEQ_COMPARE = (function () {
     }
   };
 
+  // Explicit preferred ordering inside Air Conditioners (1..7)
+  var AC_SORT_RANK = {
+    ac_thulth_clay: 1,       // مكيف ثلث جدار مسلح
+    ac_thulth_musallah: 2,   // مكيف ثلث جدار طين
+    ac_01: 3,                // مكيف ربع جدار مسلح
+    ac_02: 4,                // مكيف ربع جدار طين
+    prod_1797681420757: 5,   // مكيف خمس جدار مسلح
+    prod_1797681478466: 6,   // مكيف خمس جدار طين
+    prod_1798270216917: 7    // تفصيل الرقاب والدكتات بالمقاسات الخاصة
+  };
+
   // Explicit preferred ordering for refrigerators (15/20L first as requested)
   var REFRIGERATOR_SORT_RANK = {
     ref_01: 1,
@@ -25,14 +36,22 @@ window.ALSADEEQ_COMPARE = (function () {
     prod_1798111325190: 7
   };
 
-  // Verified technical specs from official printed catalog posters in assets/images
+  var AC_BODY_MATERIAL = 'صاج مجلفن بطلاء حراري، مع أرضية من الفيبر جلاس';
+  var AC_NECK_MUSALLAH = '30 × 35 × 53 سم (عمق × ارتفاع × عرض)';
+  var AC_NECK_CLAY = '58 × 35 × 53 سم (عمق × ارتفاع × عرض)';
+  var COOLER_BODY_DUAL = 'ستانلس ستيل كامل / واجهة أمامية من الستانلس ستيل';
+
+  // Verified technical specs from official printed catalog posters & approved specifications
   var POSTER_SPECS = {
-    // Air Conditioners
+    // Air Conditioners (ordered 1..6)
     ac_thulth_clay: {
       'الحجم': 'ثلث',
       'نوع الجدار': 'جدار مسلح',
-      'تدفق الهواء': '5500 م/ساعة',
-      'مساحة التغطية المعتمدة': '24 متر مكعب',
+      'مادة الهيكل': AC_BODY_MATERIAL,
+      'أبعاد الظرف': '89 × 77 سم (ارتفاع × عرض)',
+      'أبعاد الرقبة': AC_NECK_MUSALLAH,
+      'تدفق الهواء': '5500 م³/ساعة',
+      'مساحة التغطية المعتمدة': '24 متر مربع',
       'نوع القش': 'عادي - كرتوني',
       'سعة حوض الماء': '50 لتر',
       'المروحة': '18 بوصة',
@@ -42,8 +61,11 @@ window.ALSADEEQ_COMPARE = (function () {
     ac_thulth_musallah: {
       'الحجم': 'ثلث',
       'نوع الجدار': 'جدار طين',
-      'تدفق الهواء': '5500 م/ساعة',
-      'مساحة التغطية المعتمدة': '24 متر مكعب',
+      'مادة الهيكل': AC_BODY_MATERIAL,
+      'أبعاد الظرف': '89 × 77 سم (ارتفاع × عرض)',
+      'أبعاد الرقبة': AC_NECK_CLAY,
+      'تدفق الهواء': '5500 م³/ساعة',
+      'مساحة التغطية المعتمدة': '24 متر مربع',
       'نوع القش': 'عادي - كرتوني',
       'سعة حوض الماء': '50 لتر',
       'المروحة': '18 بوصة',
@@ -53,7 +75,10 @@ window.ALSADEEQ_COMPARE = (function () {
     ac_01: {
       'الحجم': 'ربع',
       'نوع الجدار': 'جدار مسلح',
-      'تدفق الهواء': '4500 م/ساعة',
+      'مادة الهيكل': AC_BODY_MATERIAL,
+      'أبعاد الظرف': '77 × 72 سم (ارتفاع × عرض)',
+      'أبعاد الرقبة': AC_NECK_MUSALLAH,
+      'تدفق الهواء': '4500 م³/ساعة',
       'مساحة التغطية المعتمدة': '18 متر مربع',
       'نوع القش': 'عادي - كرتوني',
       'سعة حوض الماء': '40 لتر',
@@ -64,7 +89,10 @@ window.ALSADEEQ_COMPARE = (function () {
     ac_02: {
       'الحجم': 'ربع',
       'نوع الجدار': 'جدار طين',
-      'تدفق الهواء': '4500 م/ساعة',
+      'مادة الهيكل': AC_BODY_MATERIAL,
+      'أبعاد الظرف': '77 × 72 سم (ارتفاع × عرض)',
+      'أبعاد الرقبة': AC_NECK_CLAY,
+      'تدفق الهواء': '4500 م³/ساعة',
       'مساحة التغطية المعتمدة': '18 متر مربع',
       'نوع القش': 'عادي - كرتوني',
       'سعة حوض الماء': '40 لتر',
@@ -75,7 +103,10 @@ window.ALSADEEQ_COMPARE = (function () {
     prod_1797681420757: {
       'الحجم': 'خمس',
       'نوع الجدار': 'جدار مسلح',
-      'تدفق الهواء': '4500 م/ساعة',
+      'مادة الهيكل': AC_BODY_MATERIAL,
+      'أبعاد الظرف': '77 × 62 سم (ارتفاع × عرض)',
+      'أبعاد الرقبة': AC_NECK_MUSALLAH,
+      'تدفق الهواء': '4500 م³/ساعة',
       'مساحة التغطية المعتمدة': '12 متر مربع',
       'نوع القش': 'عادي - كرتوني',
       'سعة حوض الماء': '30 لتر',
@@ -86,7 +117,10 @@ window.ALSADEEQ_COMPARE = (function () {
     prod_1797681478466: {
       'الحجم': 'خمس',
       'نوع الجدار': 'جدار طين',
-      'تدفق الهواء': '4500 م/ساعة',
+      'مادة الهيكل': AC_BODY_MATERIAL,
+      'أبعاد الظرف': '77 × 62 سم (ارتفاع × عرض)',
+      'أبعاد الرقبة': AC_NECK_CLAY,
+      'تدفق الهواء': '4500 م³/ساعة',
       'مساحة التغطية المعتمدة': '12 متر مربع',
       'نوع القش': 'عادي - كرتوني',
       'سعة حوض الماء': '30 لتر',
@@ -94,83 +128,60 @@ window.ALSADEEQ_COMPARE = (function () {
       'الجهد': '220 فولت',
       'الاستهلاك': '126 واط'
     },
-    // Refrigerators (Water Coolers)
+    // Refrigerators (Water Coolers) - dimensions strictly (Depth x Height x Width)
     ref_01: {
       'السعة باللتر': '15 / 20 لتر',
-      'نوع الهيكل الخارجي': 'ستانلس ستيل SUS 201 * 0.6',
+      'نوع الهيكل الخارجي': COOLER_BODY_DUAL,
       'عدد الحنفيات': '1 بارد / 1 حار',
       'خامة الخزان الداخلي': 'SUS 304 * 0.6',
       'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم',
-      'الجهد/التردد': '220 فولت / 50 هيرتز',
-      'الاستهلاك': '0.9 أمبير / 198 واط',
-      'حجم الكمبروسر': 'خمس 1/5 HP',
-      'زمن التبريد': 'ساعتان'
+      'الأبعاد': '35 × 100 × 47 سم (عمق × ارتفاع × عرض)'
     },
     prod_1798012238561: {
       'السعة باللتر': '40 لتر',
-      'نوع الهيكل الخارجي': 'ستانلس ستيل SUS 201 * 0.6',
+      'نوع الهيكل الخارجي': COOLER_BODY_DUAL,
       'عدد الحنفيات': '1 بارد / 1 حار',
       'خامة الخزان الداخلي': 'SUS 304 * 0.6',
       'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم',
-      'الجهد/التردد': '220 فولت / 50 هيرتز',
-      'الاستهلاك': '0.9 أمبير / 198 واط',
-      'حجم الكمبروسر': 'خمس 1/5 HP',
-      'زمن التبريد': 'ساعتان'
+      'الأبعاد': '37 × 102 × 47 سم (عمق × ارتفاع × عرض)'
     },
     prod_1798013122382: {
       'السعة باللتر': '70 لتر',
-      'نوع الهيكل الخارجي': 'ستانلس ستيل SUS 201 * 0.6',
+      'نوع الهيكل الخارجي': COOLER_BODY_DUAL,
       'عدد الحنفيات': '2 بارد / 1 حار',
       'خامة الخزان الداخلي': 'SUS 304 * 0.6',
       'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم',
-      'الجهد/التردد': '220 فولت / 50 هيرتز',
-      'الاستهلاك': '1 أمبير / 220 واط',
-      'حجم الكمبروسر': 'ربع 1/4 HP',
-      'زمن التبريد': 'ساعتان'
+      'الأبعاد': '40 × 125 × 60 سم (عمق × ارتفاع × عرض)'
     },
     prod_1798014949411: {
       'السعة باللتر': '70 لتر (علاقي)',
       'نوع الهيكل الخارجي': 'هيكل زنك ZN 200G * 0.8 مطلي بويا حراري مقاوم للصدأ',
       'عدد الحنفيات': '2 بارد',
       'خامة الخزان الداخلي': 'SUS 304 * 0.6',
-      'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم',
-      'الجهد/التردد': '220 فولت / 50 هيرتز',
-      'الاستهلاك': '1 أمبير / 220 واط',
-      'حجم الكمبروسر': 'ربع 1/4 HP',
-      'زمن التبريد': 'ساعتان'
+      'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم'
     },
     prod_1798020264168: {
       'السعة باللتر': '100 لتر',
-      'نوع الهيكل الخارجي': 'ستانلس ستيل SUS 201 * 0.6',
+      'نوع الهيكل الخارجي': COOLER_BODY_DUAL,
       'عدد الحنفيات': '2 بارد / 1 حار',
       'خامة الخزان الداخلي': 'SUS 304 * 0.6',
       'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم',
-      'الجهد/التردد': '220 فولت / 50 هيرتز',
-      'الاستهلاك': '1.3 أمبير / 286 واط',
-      'حجم الكمبروسر': 'ثلث 1/3 HP',
-      'زمن التبريد': 'ساعتان'
+      'الأبعاد': '60 × 125 × 70 سم (عمق × ارتفاع × عرض)'
     },
     prod_1798098166827: {
       'السعة باللتر': '200 لتر',
-      'نوع الهيكل الخارجي': 'ستانلس ستيل SUS 201 * 0.6',
+      'نوع الهيكل الخارجي': COOLER_BODY_DUAL,
       'عدد الحنفيات': '2 بارد / 1 حار',
       'خامة الخزان الداخلي': 'SUS 304 * 0.6',
       'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم',
-      'الجهد/التردد': '220 فولت / 50 هيرتز',
-      'الاستهلاك': '3 أمبير / 660 واط',
-      'حجم الكمبروسر': 'طن إلا ربع 3/4 HP',
-      'زمن التبريد': 'ساعتان'
+      'الأبعاد': '76 × 127 × 90 سم (عمق × ارتفاع × عرض)'
     },
     prod_1798111325190: {
       'السعة باللتر': '200 لتر (علاقي)',
       'نوع الهيكل الخارجي': 'هيكل زنك ZN 200G * 0.8 مطلي بويا حراري مقاوم للصدأ',
       'عدد الحنفيات': '2 بارد',
       'خامة الخزان الداخلي': 'SUS 304 * 0.6',
-      'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم',
-      'الجهد/التردد': '220 فولت / 50 هيرتز',
-      'الاستهلاك': '3 أمبير / 660 واط',
-      'حجم الكمبروسر': 'طن إلا ربع 3/4 HP',
-      'زمن التبريد': 'ساعتان'
+      'العزل': 'PU FOAM 5 CM فوم سُمك 5 سم'
     }
   };
 
@@ -178,45 +189,65 @@ window.ALSADEEQ_COMPARE = (function () {
     air_conditioners: [
       'الحجم',
       'نوع الجدار',
+      'مادة الهيكل',
+      'أبعاد الظرف',
+      'أبعاد الرقبة',
       'تدفق الهواء',
       'مساحة التغطية المعتمدة',
       'نوع القش',
       'سعة حوض الماء',
       'المروحة',
       'الجهد',
-      'الاستهلاك',
-      'الأبعاد'
+      'الاستهلاك'
     ],
     refrigerators: [
       'السعة باللتر',
       'نوع الهيكل الخارجي',
-      'خامة الجوانب',
       'عدد الحنفيات',
       'خامة الخزان الداخلي',
       'العزل',
-      'الأبعاد',
-      'حجم الكمبروسر',
-      'الاستهلاك',
-      'الجهد/التردد',
-      'زمن التبريد'
+      'الأبعاد'
     ]
   };
 
-  // Synonyms mapping so Firestore spec edits resolve cleanly to canonical rows
-  var SYNONYMS = {
-    'تدفق الهواء': ['معدل تدفق الهواء'],
-    'مساحة التغطية المعتمدة': ['مساحة التبريد', 'مساحة التغطية'],
-    'نوع القش': ['نظام التبريد', 'نوع الوسيط'],
-    'سعة حوض الماء': ['سعة الخزان'],
-    'الجهد': ['الجهد الكهربائي'],
-    'الاستهلاك': ['القدرة', 'الاستهلاك الكهربائي'],
-    'نوع الهيكل الخارجي': ['خامة التصنيع', 'مادة الهيكل', 'نوع الهيكل'],
-    'عدد الحنفيات': ['عدد الصنابير'],
-    'حجم الكمبروسر': ['الكمبروسر']
+  // Keys intentionally excluded from comparison tables per factory requirements
+  var EXCLUDED_COMPARE_KEYS = {
+    air_conditioners: {
+      'بلد الصنع': true,
+      'الضمان': true,
+      'القدرة': true,
+      'الجهد الكهربائي': true,
+      'معدل تدفق الهواء': true,
+      'نظام التبريد': true,
+      'سعة الخزان': true,
+      'نوع الوسيط': true
+    },
+    refrigerators: {
+      'بلد الصنع': true,
+      'الضمان': true,
+      'خامة الجوانب': true,
+      'حجم الكمبروسر': true,
+      'الاستهلاك': true,
+      'الجهد/التردد': true,
+      'زمن التبريد': true,
+      'خامة التصنيع': true,
+      'عدد الصنابير': true,
+      'سعة التبريد': true,
+      'غاز التبريد': true,
+      'الكمبروسر': true
+    }
   };
 
   function isSupportedCategory(categoryId) {
     return !!SUPPORTED_CATEGORIES[categoryId];
+  }
+
+  function isComparableProduct(product) {
+    if (!product || !isSupportedCategory(product.categoryId)) return false;
+    if (product.id === 'prod_1798270216917') return false;
+    var nm = String(product.name || '').trim();
+    if (nm.indexOf('رقاب') !== -1 || nm.indexOf('دكت') !== -1) return false;
+    return true;
   }
 
   function getCategoryTitle(categoryId) {
@@ -226,6 +257,9 @@ window.ALSADEEQ_COMPARE = (function () {
 
   function getProductSortRank(product) {
     if (!product) return 9999;
+    if (product.categoryId === 'air_conditioners' && AC_SORT_RANK[product.id]) {
+      return AC_SORT_RANK[product.id];
+    }
     if (product.sortOrder > 0) return product.sortOrder;
     if (product.categoryId === 'refrigerators' && REFRIGERATOR_SORT_RANK[product.id]) {
       return REFRIGERATOR_SORT_RANK[product.id];
@@ -236,18 +270,20 @@ window.ALSADEEQ_COMPARE = (function () {
   function getEffectiveSpecsMap(product) {
     var out = {};
     if (!product) return out;
-    var poster = POSTER_SPECS[product.id] || {};
-    var k;
-    for (k in poster) {
-      if (Object.prototype.hasOwnProperty.call(poster, k) && poster[k]) {
-        out[k] = String(poster[k]).trim();
-      }
-    }
+    var excluded = EXCLUDED_COMPARE_KEYS[product.categoryId] || {};
     var raw = product.specifications || {};
+    var k;
     for (k in raw) {
-      if (Object.prototype.hasOwnProperty.call(raw, k) && raw[k] != null) {
+      if (Object.prototype.hasOwnProperty.call(raw, k) && raw[k] != null && !excluded[k]) {
         var val = String(raw[k]).trim();
         if (val) out[k] = val;
+      }
+    }
+    // Certified poster specs take authoritative precedence so stale database placeholders cannot corrupt comparisons
+    var poster = POSTER_SPECS[product.id] || {};
+    for (k in poster) {
+      if (Object.prototype.hasOwnProperty.call(poster, k) && poster[k] && !excluded[k]) {
+        out[k] = String(poster[k]).trim();
       }
     }
     return out;
@@ -255,28 +291,21 @@ window.ALSADEEQ_COMPARE = (function () {
 
   function lookupSpecValue(specMap, canonicalKey) {
     if (specMap[canonicalKey]) return specMap[canonicalKey];
-    var alts = SYNONYMS[canonicalKey] || [];
-    for (var i = 0; i < alts.length; i++) {
-      if (specMap[alts[i]]) return specMap[alts[i]];
-    }
     return MISSING;
   }
 
   function buildComparisonMatrix(categoryId, products) {
     var maps = products.map(getEffectiveSpecsMap);
     var canonicalKeys = (BASE_SPEC_KEYS[categoryId] || []).slice();
+    var excluded = EXCLUDED_COMPARE_KEYS[categoryId] || {};
 
-    // Collect any extra certified/admin-added specification keys across compared items
     var covered = {};
-    canonicalKeys.forEach(function (ck) {
-      covered[ck] = true;
-      (SYNONYMS[ck] || []).forEach(function (alt) { covered[alt] = true; });
-    });
+    canonicalKeys.forEach(function (ck) { covered[ck] = true; });
 
     var extraKeys = [];
     maps.forEach(function (m) {
       Object.keys(m).forEach(function (k) {
-        if (!covered[k]) {
+        if (!covered[k] && !excluded[k]) {
           covered[k] = true;
           extraKeys.push(k);
         }
@@ -297,7 +326,10 @@ window.ALSADEEQ_COMPARE = (function () {
   return {
     MISSING: MISSING,
     SUPPORTED_CATEGORIES: SUPPORTED_CATEGORIES,
+    AC_SORT_RANK: AC_SORT_RANK,
+    POSTER_SPECS: POSTER_SPECS,
     isSupportedCategory: isSupportedCategory,
+    isComparableProduct: isComparableProduct,
     getCategoryTitle: getCategoryTitle,
     getProductSortRank: getProductSortRank,
     getEffectiveSpecsMap: getEffectiveSpecsMap,

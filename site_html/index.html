@@ -80,12 +80,13 @@
           })
           .catch(function () { return null; });
       }
-      function fetchSiteContent() {
-        return timedFetch(BASE + '/site_content/global')
+      function fetchSiteDoc(docId) {
+        return timedFetch(BASE + '/site_content/' + encodeURIComponent(docId))
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (doc) { return decodeDoc(doc); })
           .catch(function () { return null; });
       }
+      function fetchSiteContent() { return fetchSiteDoc('global'); }
       function queryCat(cid) {
         return timedFetch(BASE + ':runQuery', {
           method: 'POST',
@@ -141,6 +142,7 @@
         getCategories: function () { return catsP; },
         getSubcategories: function () { return subsP; },
         getSiteContent: function () { return siteP; },
+        fetchSiteDoc: function (docId) { return fetchSiteDoc(docId); },
         fetchCategoryProducts: function (cid) {
           if (initialCatP && cid === initialCatId) {
             var p = initialCatP;
@@ -195,6 +197,7 @@
   <script src="js/compare_specs.js"></script>
   <script src="js/whatsapp.js"></script>
   <script src="js/viewer.js"></script>
+  <script src="js/interactive_tools.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

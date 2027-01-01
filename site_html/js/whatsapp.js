@@ -80,28 +80,43 @@ window.ALSADEEQ_WHATSAPP = (function () {
     var subject = resolveInquirySubject(product, opts.imageUrl, opts.imageIndex, opts.getText);
     var directUrl = resolveDirectImageUrl(product.id, opts.imageIndex, opts.origin);
 
+    var lines;
     if (product.categoryId === 'air_conditioners' || product.categoryId === 'large_air_conditioners') {
-      return [
+      lines = [
         'السلام عليكم ورحمة الله وبركاته،',
         'أرغب في الاستفسار عن المنتج التالي:',
         '',
         '• المنتج: ' + productTitle + '.',
         '• موضوع الاستفسار: ' + subject + '.',
         '• الصورة المرجعية: ' + directUrl
-      ].join('\n');
+      ];
+    } else {
+      lines = [
+        'السلام عليكم ورحمة الله وبركاته:',
+        '',
+        'أرغب في الاستفسار عن المنتج التالي:',
+        '',
+        'المنتج: ' + productTitle,
+        '',
+        'موضوع الاستفسار: ' + subject,
+        '',
+        'الصورة المرجعية: ' + directUrl
+      ];
     }
 
-    return [
-      'السلام عليكم ورحمة الله وبركاته:',
-      '',
-      'أرغب في الاستفسار عن المنتج التالي:',
-      '',
-      'المنتج: ' + productTitle,
-      '',
-      'موضوع الاستفسار: ' + subject,
-      '',
-      'الصورة المرجعية: ' + directUrl
-    ].join('\n');
+    if (opts.selectedOptions && opts.selectedOptions.length) {
+      lines.push('');
+      lines.push('الخيارات المحددة:');
+      opts.selectedOptions.forEach(function (opt) {
+        lines.push('• ' + opt.label + ': ' + opt.value);
+      });
+    }
+    if (opts.extraNote) {
+      lines.push('');
+      lines.push(opts.extraNote);
+    }
+
+    return lines.join('\n');
   }
 
   function buildWhatsAppUri(opts) {
@@ -131,6 +146,16 @@ window.ALSADEEQ_WHATSAPP = (function () {
     return 'https://wa.me/' + normalized + '?text=' + encodeURIComponent(msg);
   }
 
+  function buildCustomOrderWhatsAppUri(phone, summaryLines) {
+    var normalized = normalizePhoneForWaMe(phone);
+    var text = [
+      'السلام عليكم ورحمة الله وبركاته،',
+      'أرغب في طلب عرض سعر (استفسار تفصيل حسب المقاس) بالمواصفات التالية:',
+      ''
+    ].concat(summaryLines || []).join('\n');
+    return 'https://wa.me/' + normalized + '?text=' + encodeURIComponent(text);
+  }
+
   return {
     PUBLIC_ORIGIN: PUBLIC_ORIGIN,
     DEFAULT_PHONE: DEFAULT_PHONE,
@@ -138,6 +163,7 @@ window.ALSADEEQ_WHATSAPP = (function () {
     buildWhatsAppUri: buildWhatsAppUri,
     buildComparisonMessage: buildComparisonMessage,
     buildComparisonWhatsAppUri: buildComparisonWhatsAppUri,
+    buildCustomOrderWhatsAppUri: buildCustomOrderWhatsAppUri,
     normalizePhoneForWaMe: normalizePhoneForWaMe,
     resolveDirectImageUrl: resolveDirectImageUrl,
     resolveInquirySubject: resolveInquirySubject
