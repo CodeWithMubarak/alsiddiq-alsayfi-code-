@@ -678,19 +678,20 @@
   function renderGlassCardHtml(cat, idx) {
     var imgs = (cat.trioImages && cat.trioImages.length) ? cat.trioImages : [cat.imageUrl];
     var showcaseTitle = (cat.showcaseTitle && cat.showcaseTitle.trim()) ? cat.showcaseTitle.trim() : cat.title;
+    var ldAttr = (idx < 2 ? 'eager' : 'lazy');
     var showcaseHtml = '';
     if (imgs.length === 1) {
-      showcaseHtml = '<div class="glass-showcase-top single"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[0])) + '" alt="' + escapeHtml(cat.title) + '"></div>';
+      showcaseHtml = '<div class="glass-showcase-top single"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[0])) + '" alt="' + escapeHtml(cat.title) + '" loading="' + ldAttr + '" decoding="async"></div>';
     } else if (imgs.length === 2) {
       showcaseHtml =
-        '<div class="glass-showcase-top pair"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[0])) + '" alt="' + escapeHtml(cat.title) + '"></div>' +
-        '<div class="glass-showcase-top pair"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[1])) + '" alt="' + escapeHtml(cat.title) + '"></div>';
+        '<div class="glass-showcase-top pair"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[0])) + '" alt="' + escapeHtml(cat.title) + '" loading="' + ldAttr + '" decoding="async"></div>' +
+        '<div class="glass-showcase-top pair"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[1])) + '" alt="' + escapeHtml(cat.title) + '" loading="' + ldAttr + '" decoding="async"></div>';
     } else {
       showcaseHtml =
-        '<div class="glass-showcase-top"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[0])) + '" alt="' + escapeHtml(cat.title) + '"></div>' +
+        '<div class="glass-showcase-top"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[0])) + '" alt="' + escapeHtml(cat.title) + '" loading="' + ldAttr + '" decoding="async"></div>' +
         '<div class="glass-showcase-bottom">' +
-          '<div class="glass-showcase-bottom-item"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[1])) + '" alt="' + escapeHtml(cat.title) + '"></div>' +
-          '<div class="glass-showcase-bottom-item"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[2])) + '" alt="' + escapeHtml(cat.title) + '"></div>' +
+          '<div class="glass-showcase-bottom-item"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[1])) + '" alt="' + escapeHtml(cat.title) + '" loading="' + ldAttr + '" decoding="async"></div>' +
+          '<div class="glass-showcase-bottom-item"><img class="glass-showcase-img" src="' + escapeHtml(fastAsset(imgs[2])) + '" alt="' + escapeHtml(cat.title) + '" loading="' + ldAttr + '" decoding="async"></div>' +
         '</div>';
     }
 
@@ -1308,7 +1309,7 @@
     var optionsHtml = '';
     if (optionGroups.length) {
       optionsHtml = '<div class="pd-options-card tool-glass-card" id="pd-options-box">' +
-        '<div class="pd-options-head"><span style="color:var(--primary-green);display:inline-flex">' + svgIcon('tune', 20) + '</span><h3>خيارات ومواصفات المنتج</h3></div>' +
+        '<div class="pd-options-head"><span style="color:var(--primary-green);display:inline-flex">' + svgIcon('tune', 20) + '</span><h3>خيارات المنتج</h3></div>' +
         optionGroups.map(function (grp) {
           var activeId = curSelMap[grp.id] || (grp.options[0] && grp.options[0].id);
           return '<div class="pd-opt-group">' +
@@ -1337,7 +1338,7 @@
       var loadingAttr = (idx < 2 || initialPhoto === idx + 1) ? 'eager' : 'lazy';
       return '<div class="pd-photo-block" id="photo-block-' + (idx + 1) + '">' +
         '<div class="pd-photo-trigger" data-zoom-idx="' + idx + '">' +
-          '<img src="' + escapeHtml(fastAsset(img)) + '" alt="' + escapeHtml(product.name) + ' - ' + (idx + 1) + '" loading="' + loadingAttr + '">' +
+          '<img src="' + escapeHtml(originalAsset(img)) + '" alt="' + escapeHtml(product.name) + ' - ' + (idx + 1) + '" loading="' + loadingAttr + '" decoding="async">' +
         '</div>' +
         '<div class="pd-wa-center">' +
           '<button type="button" class="compact-wa-btn" data-wa-idx="' + idx + '">' +
@@ -1364,7 +1365,7 @@
           '</div>' +
           '<div class="hotspot-layout">' +
             '<div class="hotspot-stage">' +
-              '<img src="' + escapeHtml(fastAsset(hsConfig.imageUrl)) + '" alt="' + escapeHtml(hsConfig.title || product.name) + '">' +
+              '<img src="' + escapeHtml(originalAsset(hsConfig.imageUrl)) + '" alt="' + escapeHtml(hsConfig.title || product.name) + '" loading="lazy" decoding="async">' +
               hsConfig.points.map(function (pt, idx) {
                 return '<button type="button" class="hotspot-pin' + (idx === curPtIdx ? ' active' : '') + '" data-hs-idx="' + idx + '" style="left:' + Number(pt.x || 50) + '%;top:' + Number(pt.y || 50) + '%" aria-label="' + escapeHtml(pt.title) + '">+</button>';
               }).join('') +
@@ -1383,35 +1384,22 @@
         '</section>';
     }
 
-    var specKeys = Object.keys(effectiveSpecs || {});
-    var hasSpecs = specKeys.length > 0;
     var hasTextInfo = (product.shortDescription && product.shortDescription.trim()) ||
                       (product.detailedDescription && product.detailedDescription.trim()) ||
                       (product.code && product.code.trim()) ||
                       (product.badge && product.badge.trim());
 
     var infoStackHtml = '';
-    if (hasTextInfo || hasSpecs) {
-      var descCard = '';
-      if (hasTextInfo) {
-        descCard = '<div class="pd-desc-card">' +
-          ((product.code || product.badge) ? '<div class="pd-tags">' +
-            (product.code ? '<span class="pd-code-chip">' + escapeHtml(getText('productCodePrefix') + product.code) + '</span>' : '') +
-            (product.badge ? '<span class="pd-badge-chip">' + escapeHtml(product.badge) + '</span>' : '') +
-          '</div>' : '') +
-          (product.shortDescription ? '<p class="pd-short-desc">' + escapeHtml(product.shortDescription) + '</p>' : '') +
-          (product.detailedDescription ? '<p class="pd-detailed-desc">' + escapeHtml(product.detailedDescription) + '</p>' : '') +
-        '</div>';
-      }
-      var specsCard = '';
-      if (hasSpecs) {
-        var rows = specKeys.map(function (k) {
-          var cls = highlightedSpecKeys[k] ? ' class="pd-spec-highlighted"' : '';
-          return '<tr' + cls + '><td>' + escapeHtml(k) + '</td><td>' + escapeHtml(effectiveSpecs[k]) + '</td></tr>';
-        }).join('');
-        specsCard = '<div class="pd-specs-card"><div class="pd-specs-head"><span style="color:var(--primary-green);display:inline-flex">' + svgIcon('tune', 22) + '</span><h3>' + escapeHtml(getText('technicalSpecsTitle')) + '</h3></div><table class="pd-specs-table">' + rows + '</table></div>';
-      }
-      infoStackHtml = '<div class="pd-info-stack">' + descCard + specsCard + '</div>';
+    if (hasTextInfo) {
+      var descCard = '<div class="pd-desc-card">' +
+        ((product.code || product.badge) ? '<div class="pd-tags">' +
+          (product.code ? '<span class="pd-code-chip">' + escapeHtml(getText('productCodePrefix') + product.code) + '</span>' : '') +
+          (product.badge ? '<span class="pd-badge-chip">' + escapeHtml(product.badge) + '</span>' : '') +
+        '</div>' : '') +
+        (product.shortDescription ? '<p class="pd-short-desc">' + escapeHtml(product.shortDescription) + '</p>' : '') +
+        (product.detailedDescription ? '<p class="pd-detailed-desc">' + escapeHtml(product.detailedDescription) + '</p>' : '') +
+      '</div>';
+      infoStackHtml = '<div class="pd-info-stack">' + descCard + '</div>';
     }
 
     var pdCustomBannerHtml = '';
@@ -1453,15 +1441,28 @@
         pdCustomBannerHtml +
         infoStackHtml +
         '<div class="pd-inquiry-box">' +
-          '<div class="pd-inquiry-head">' + svgIcon('support', 26) + '<h3>' + escapeHtml(getText('directInquiryTitle')) + '</h3></div>' +
+          '<div class="pd-inquiry-head">' +
+            '<span class="pd-inquiry-icon-badge">' + svgIcon('support', 24) + '</span>' +
+            '<div><h3>' + escapeHtml(getText('directInquiryTitle')) + '</h3></div>' +
+          '</div>' +
           '<p class="pd-inquiry-sub">' + escapeHtml(getText('directInquirySubtitle')) + ' (' + escapeHtml(product.name) + ')</p>' +
-          '<div class="pd-inquiry-actions">' +
-            '<a class="compact-wa-btn" style="background:#25D366" href="https://wa.me/967' + escapeHtml(cleanWa1) + '?text=' + genericWaMsg + '" target="_blank" rel="noopener">' + svgIcon('chat', 15) + '<span>واتساب: ' + escapeHtml(wa1) + '</span></a>' +
-            '<a class="compact-wa-btn" style="background:#128C7E" href="https://wa.me/967' + escapeHtml(cleanWa2) + '?text=' + genericWaMsg + '" target="_blank" rel="noopener">' + svgIcon('chat', 15) + '<span>واتساب: ' + escapeHtml(wa2) + '</span></a>' +
-            '<a class="pd-call-btn" href="tel:' + escapeHtml(cleanWa1) + '">' + svgIcon('phone', 18) + '<span>اتصال: ' + escapeHtml(wa1) + '</span></a>' +
-            '<a class="pd-call-btn" href="tel:' + escapeHtml(cleanWa2) + '">' + svgIcon('phone', 18) + '<span>اتصال: ' + escapeHtml(wa2) + '</span></a>' +
-            '<a class="pd-call-btn" href="tel:' + escapeHtml(cleanTel1) + '">' + svgIcon('phone', 18) + '<span>هاتف: ' + escapeHtml(tel1) + '</span></a>' +
-            '<a class="pd-call-btn" href="tel:' + escapeHtml(cleanTel2) + '">' + svgIcon('phone', 18) + '<span>هاتف: ' + escapeHtml(tel2) + '</span></a>' +
+          '<p class="pd-inquiry-section-label">تواصل فوري عبر واتساب المبيعات</p>' +
+          '<div class="pd-inquiry-wa-grid">' +
+            '<a class="pd-wa-order-card" href="https://wa.me/967' + escapeHtml(cleanWa1) + '?text=' + genericWaMsg + '" target="_blank" rel="noopener">' +
+              '<span class="pd-wa-order-meta">' + svgIcon('chat', 20) + '<span><span class="pd-wa-order-title">واتساب المبيعات (رئيسي)</span><span class="pd-wa-order-num">' + escapeHtml(wa1) + '</span></span></span>' +
+              svgIcon('arrow_left', 18) +
+            '</a>' +
+            '<a class="pd-wa-order-card alt" href="https://wa.me/967' + escapeHtml(cleanWa2) + '?text=' + genericWaMsg + '" target="_blank" rel="noopener">' +
+              '<span class="pd-wa-order-meta">' + svgIcon('chat', 20) + '<span><span class="pd-wa-order-title">واتساب المبيعات (بديل)</span><span class="pd-wa-order-num">' + escapeHtml(wa2) + '</span></span></span>' +
+              svgIcon('arrow_left', 18) +
+            '</a>' +
+          '</div>' +
+          '<p class="pd-inquiry-section-label">أو اتصل مباشرة بالمصنع والمعرض</p>' +
+          '<div class="pd-inquiry-phones-grid">' +
+            '<a class="pd-call-tile" href="tel:' + escapeHtml(cleanWa1) + '"><span class="pd-call-tile-label">' + svgIcon('phone', 14) + '<span>جوال 1</span></span><span class="pd-call-tile-num">' + escapeHtml(wa1) + '</span></a>' +
+            '<a class="pd-call-tile" href="tel:' + escapeHtml(cleanWa2) + '"><span class="pd-call-tile-label">' + svgIcon('phone', 14) + '<span>جوال 2</span></span><span class="pd-call-tile-num">' + escapeHtml(wa2) + '</span></a>' +
+            '<a class="pd-call-tile" href="tel:' + escapeHtml(cleanTel1) + '"><span class="pd-call-tile-label">' + svgIcon('phone', 14) + '<span>ثابت المعرض</span></span><span class="pd-call-tile-num">' + escapeHtml(tel1) + '</span></a>' +
+            '<a class="pd-call-tile" href="tel:' + escapeHtml(cleanTel2) + '"><span class="pd-call-tile-label">' + svgIcon('phone', 14) + '<span>ثابت المصنع</span></span><span class="pd-call-tile-num">' + escapeHtml(tel2) + '</span></a>' +
           '</div>' +
         '</div>' +
         (cat ? '<div class="pd-back-cat-wrap"><button type="button" class="btn-brown" id="pd-back-cat">' + svgIcon('arrow_forward', 18) + '<span>العودة إلى ' + escapeHtml(cat.title) + '</span></button></div>' : '') +
