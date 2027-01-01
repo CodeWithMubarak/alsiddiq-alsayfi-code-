@@ -498,6 +498,9 @@
       flag: 'M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z',
       trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'
     };
+    if (name === 'instagram') {
+      return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.4" cy="6.6" r="1.2" fill="currentColor" stroke="none"/></svg>';
+    }
     var d = paths[name] || paths.verified;
     return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="currentColor" aria-hidden="true"><path d="' + d + '"/></svg>';
   }
@@ -614,9 +617,9 @@
             '</div>' +
             '<p class="footer-brand-desc">' + escapeHtml(getText('brandSubtitle')) + '</p>' +
             '<div class="footer-social-icons">' +
-              '<a class="footer-social-icon" href="' + escapeHtml(getText('instagramUrl')) + '" target="_blank" rel="noopener" title="' + escapeHtml(getText('socialInstagramBtn')) + '">' + svgIcon('camera', 18) + '</a>' +
-              '<a class="footer-social-icon" href="' + escapeHtml(getText('facebookUrl')) + '" target="_blank" rel="noopener" title="' + escapeHtml(getText('socialFacebookBtn')) + '">' + svgIcon('facebook', 18) + '</a>' +
-              '<a class="footer-social-icon" href="' + escapeHtml(getText('whatsappCatalogUrl')) + '" target="_blank" rel="noopener" title="' + escapeHtml(getText('socialWhatsappBtn')) + '">' + svgIcon('chat', 18) + '</a>' +
+              '<a class="footer-social-icon ig" href="' + escapeHtml(getText('instagramUrl')) + '" target="_blank" rel="noopener" aria-label="' + escapeHtml(getText('socialInstagramBtn')) + '" title="' + escapeHtml(getText('socialInstagramBtn')) + '">' + svgIcon('instagram', 19) + '</a>' +
+              '<a class="footer-social-icon fb" href="' + escapeHtml(getText('facebookUrl')) + '" target="_blank" rel="noopener" aria-label="' + escapeHtml(getText('socialFacebookBtn')) + '" title="' + escapeHtml(getText('socialFacebookBtn')) + '">' + svgIcon('facebook', 19) + '</a>' +
+              '<a class="footer-social-icon wa" href="' + escapeHtml(getText('whatsappCatalogUrl')) + '" target="_blank" rel="noopener" aria-label="' + escapeHtml(getText('socialWhatsappBtn')) + '" title="' + escapeHtml(getText('socialWhatsappBtn')) + '">' + svgIcon('chat', 19) + '</a>' +
             '</div>' +
           '</div>' +
 
@@ -665,9 +668,9 @@
         '<h3 class="social-card-title">' + escapeHtml(getText('socialCardHeading')) + '</h3>' +
       '</div>' +
       '<div class="social-buttons">' +
-        '<a class="social-btn ig" href="' + escapeHtml(getText('instagramUrl')) + '" target="_blank" rel="noopener">' + svgIcon('camera', 18) + '<span>' + escapeHtml(getText('socialInstagramBtn')) + '</span></a>' +
-        '<a class="social-btn fb" href="' + escapeHtml(getText('facebookUrl')) + '" target="_blank" rel="noopener">' + svgIcon('facebook', 18) + '<span>' + escapeHtml(getText('socialFacebookBtn')) + '</span></a>' +
-        '<a class="social-btn wa" href="' + escapeHtml(getText('whatsappCatalogUrl')) + '" target="_blank" rel="noopener">' + svgIcon('chat', 18) + '<span>' + escapeHtml(getText('socialWhatsappBtn')) + '</span></a>' +
+        '<a class="social-btn ig" href="' + escapeHtml(getText('instagramUrl')) + '" target="_blank" rel="noopener">' + svgIcon('instagram', 19) + '<span>' + escapeHtml(getText('socialInstagramBtn')) + '</span></a>' +
+        '<a class="social-btn fb" href="' + escapeHtml(getText('facebookUrl')) + '" target="_blank" rel="noopener">' + svgIcon('facebook', 19) + '<span>' + escapeHtml(getText('socialFacebookBtn')) + '</span></a>' +
+        '<a class="social-btn wa" href="' + escapeHtml(getText('whatsappCatalogUrl')) + '" target="_blank" rel="noopener">' + svgIcon('chat', 19) + '<span>' + escapeHtml(getText('socialWhatsappBtn')) + '</span></a>' +
       '</div>' +
     '</div>';
   }
@@ -1832,10 +1835,128 @@
       }
     });
 
-    var evalOut = tools ? tools.evaluateRoomRecommendation(rf.length, rf.width, rf.height, rf.wall, pool) : { valid: false };
+    function buildRealRoomSceneHtml(evalOut) {
+      var L = parseFloat(rf.length) || 4;
+      var W = parseFloat(rf.width) || 4;
+      var H = parseFloat(rf.height) || 3;
+      var isClay = rf.wall === 'clay';
 
-    var resultsHtml = '';
-    if (evalOut.valid) {
+      var wallBack = isClay ? '#DFC8A8' : '#E5EBF1';
+      var wallSideL = isClay ? '#C8AA82' : '#CDD7E2';
+      var wallSideR = isClay ? '#B9986E' : '#BECAD6';
+      var floorBase = isClay ? '#EEDFC9' : '#EEF2F6';
+      var floorLine = isClay ? 'rgba(139,75,36,0.16)' : 'rgba(15,110,63,0.14)';
+      var ceilColor = isClay ? '#F7EFE4' : '#F4F7FA';
+
+      // Subtle room proportion deformation inside perspective bounds
+      var ratioW = Math.max(0.78, Math.min(1.16, W / Math.max(L, 1)));
+      var ratioH = Math.max(0.86, Math.min(1.12, H / 3.2));
+      var bx0 = Math.round(135 - (ratioW - 1) * 45);
+      var bx1 = 680 - bx0;
+      var by0 = Math.round(78 - (ratioH - 1) * 24);
+      var by1 = Math.round(284 + (ratioH - 1) * 16);
+      var bw = bx1 - bx0;
+      var bh = by1 - by0;
+      var acW = Math.min(148, Math.max(106, bw * 0.34));
+      var acH = Math.min(68, Math.max(50, bh * 0.31));
+      var acX = (680 - acW) / 2;
+      var acY = by0 + Math.round(bh * 0.16);
+      var primaryRec = (evalOut.valid && evalOut.recommendations && evalOut.recommendations[0]) ? evalOut.recommendations[0] : null;
+      var primaryLabel = primaryRec ? primaryRec.product.name : 'اختر الأبعاد لحساب المكيف';
+      var areaLabel = evalOut.valid ? (evalOut.area.toFixed(1) + ' م²') : '—';
+      var neckDepthLabel = isClay ? 'عمق الرقبة 58 سم (جدار طين)' : 'عمق الرقبة 30 سم (جدار مسلح)';
+
+      // Mortar lines for mud-brick realism when clay wall is selected
+      var mudPattern = isClay
+        ? '<g opacity="0.24" stroke="#8B4B24" stroke-width="1">' +
+            '<line x1="' + bx0 + '" y1="' + (by0 + 40) + '" x2="' + bx1 + '" y2="' + (by0 + 40) + '"/>' +
+            '<line x1="' + bx0 + '" y1="' + (by0 + 82) + '" x2="' + bx1 + '" y2="' + (by0 + 82) + '"/>' +
+            '<line x1="' + bx0 + '" y1="' + (by0 + 124) + '" x2="' + bx1 + '" y2="' + (by0 + 124) + '"/>' +
+            '<line x1="' + bx0 + '" y1="' + (by0 + 166) + '" x2="' + bx1 + '" y2="' + (by0 + 166) + '"/>' +
+          '</g>'
+        : '<g opacity="0.14" stroke="#475569" stroke-width="1">' +
+            '<rect x="' + (bx0 + 8) + '" y="' + (by0 + 8) + '" width="' + (bw - 16) + '" height="' + (bh - 16) + '" fill="none"/>' +
+          '</g>';
+
+      return '<div class="rf-stage-hud">' +
+          '<span class="tool-tag-pill">معاينة الغرفة المباشرة • ' + escapeHtml(neckDepthLabel) + '</span>' +
+          '<span class="rf-slider-val" id="rf-area-hud">المساحة: ' + escapeHtml(areaLabel) + '</span>' +
+        '</div>' +
+        '<div class="rf-room-svg-box">' +
+          '<svg viewBox="0 0 680 390" role="img" aria-label="رسم توضيحي لغرفة حقيقية بأبعاد ' + escapeHtml(L + ' × ' + W + ' × ' + H) + ' متر مع مكيف الصديق الصيفي">' +
+            '<defs>' +
+              '<linearGradient id="rfSunRay" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52"/>' +
+                '<stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>' +
+              '</linearGradient>' +
+              '<linearGradient id="rfCoolMist" x1="0%" y1="0%" x2="0%" y2="100%">' +
+                '<stop offset="0%" stop-color="#10B981" stop-opacity="0.34"/>' +
+                '<stop offset="100%" stop-color="#0F6E3F" stop-opacity="0"/>' +
+              '</linearGradient>' +
+            '</defs>' +
+            // Ceiling
+            '<polygon points="0,0 680,0 ' + bx1 + ',' + by0 + ' ' + bx0 + ',' + by0 + '" fill="' + ceilColor + '"/>' +
+            // Ceiling Lamp glow
+            '<ellipse cx="340" cy="' + Math.round(by0 * 0.48) + '" rx="34" ry="7" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>' +
+            // Back Wall
+            '<rect x="' + bx0 + '" y="' + by0 + '" width="' + bw + '" height="' + bh + '" fill="' + wallBack + '" stroke="rgba(15,23,42,0.16)" stroke-width="1.4"/>' +
+            mudPattern +
+            // Left Wall
+            '<polygon points="0,0 ' + bx0 + ',' + by0 + ' ' + bx0 + ',' + by1 + ' 0,390" fill="' + wallSideL + '" stroke="rgba(15,23,42,0.15)" stroke-width="1.2"/>' +
+            // Right Wall
+            '<polygon points="680,0 ' + bx1 + ',' + by0 + ' ' + bx1 + ',' + by1 + ' 680,390" fill="' + wallSideR + '" stroke="rgba(15,23,42,0.15)" stroke-width="1.2"/>' +
+            // Daylight window on right wall
+            '<polygon points="' + (bx1 + 26) + ',' + (by0 + 28) + ' ' + (bx1 + 88) + ',' + (by0 + 4) + ' ' + (bx1 + 88) + ',' + (by1 - 24) + ' ' + (bx1 + 26) + ',' + (by1 - 36) + '" fill="#E0F2FE" stroke="#FFFFFF" stroke-width="3"/>' +
+            '<polygon points="' + (bx1 + 26) + ',' + (by1 - 36) + ' ' + (bx1 + 88) + ',' + (by1 - 24) + ' 420,390 280,390" fill="url(#rfSunRay)"/>' +
+            // Floor with architectural tiles
+            '<polygon points="' + bx0 + ',' + by1 + ' ' + bx1 + ',' + by1 + ' 680,390 0,390" fill="' + floorBase + '" stroke="rgba(15,23,42,0.18)" stroke-width="1.4"/>' +
+            '<g stroke="' + floorLine + '" stroke-width="1">' +
+              '<line x1="' + (bx0 + bw * 0.25) + '" y1="' + by1 + '" x2="170" y2="390"/>' +
+              '<line x1="' + (bx0 + bw * 0.5) + '" y1="' + by1 + '" x2="340" y2="390"/>' +
+              '<line x1="' + (bx0 + bw * 0.75) + '" y1="' + by1 + '" x2="510" y2="390"/>' +
+              '<line x1="' + Math.round(bx0 * 0.65) + '" y1="' + Math.round(by1 + (390 - by1) * 0.35) + '" x2="' + Math.round(680 - bx0 * 0.65) + '" y2="' + Math.round(by1 + (390 - by1) * 0.35) + '"/>' +
+              '<line x1="' + Math.round(bx0 * 0.32) + '" y1="' + Math.round(by1 + (390 - by1) * 0.7) + '" x2="' + Math.round(680 - bx0 * 0.32) + '" y2="' + Math.round(by1 + (390 - by1) * 0.7) + '"/>' +
+            '</g>' +
+            // Baseboard skirting
+            '<line x1="' + bx0 + '" y1="' + (by1 - 4) + '" x2="' + bx1 + '" y2="' + (by1 - 4) + '" stroke="' + (isClay ? '#8B4B24' : '#64748B') + '" stroke-width="5" opacity="0.35"/>' +
+            // Wall-mounted AC unit recessed into Back Wall with Neck thickness collar
+            '<rect x="' + (acX - (isClay ? 9 : 4)) + '" y="' + (acY - (isClay ? 7 : 3)) + '" width="' + (acW + (isClay ? 18 : 8)) + '" height="' + (acH + (isClay ? 14 : 6)) + '" rx="6" fill="' + (isClay ? '#A37C50' : '#94A3B8') + '" stroke="rgba(15,23,42,0.28)" stroke-width="1.2"/>' +
+            '<rect x="' + acX + '" y="' + acY + '" width="' + acW + '" height="' + acH + '" rx="5" fill="#F3EFE6" stroke="#0F6E3F" stroke-width="2"/>' +
+            // Louvers inside AC grille
+            '<g stroke="#475569" stroke-width="1.6" opacity="0.72">' +
+              '<line x1="' + (acX + 10) + '" y1="' + (acY + 14) + '" x2="' + (acX + acW - 28) + '" y2="' + (acY + 14) + '"/>' +
+              '<line x1="' + (acX + 10) + '" y1="' + (acY + 23) + '" x2="' + (acX + acW - 28) + '" y2="' + (acY + 23) + '"/>' +
+              '<line x1="' + (acX + 10) + '" y1="' + (acY + 32) + '" x2="' + (acX + acW - 28) + '" y2="' + (acY + 32) + '"/>' +
+              '<line x1="' + (acX + 10) + '" y1="' + (acY + 41) + '" x2="' + (acX + acW - 28) + '" y2="' + (acY + 41) + '"/>' +
+            '</g>' +
+            // Switch panel on AC right edge
+            '<rect x="' + (acX + acW - 20) + '" y="' + (acY + 10) + '" width="12" height="22" rx="3" fill="#0F6E3F"/>' +
+            // Cool Airflow Mist & Animated Breeze Waves into the room
+            '<polygon points="' + acX + ',' + (acY + acH) + ' ' + (acX + acW) + ',' + (acY + acH) + ' ' + (bx1 - 30) + ',355 ' + (bx0 + 30) + ',355" fill="url(#rfCoolMist)"/>' +
+            '<path class="rf-breeze-path" d="M 305 ' + (acY + acH + 12) + ' Q 285 ' + (by1 + 20) + ' 255 345" fill="none" stroke="#0F6E3F" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<path class="rf-breeze-path" d="M 340 ' + (acY + acH + 12) + ' Q 340 ' + (by1 + 26) + ' 340 356" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<path class="rf-breeze-path" d="M 375 ' + (acY + acH + 12) + ' Q 395 ' + (by1 + 20) + ' 425 345" fill="none" stroke="#0F6E3F" stroke-width="2.4" stroke-linecap="round"/>' +
+            // Dimension Callouts (Width on Back Wall bottom, Length on Left diagonal floor, Height on Back Wall left edge)
+            '<g font-family="Cairo,sans-serif" font-size="13" font-weight="800">' +
+              '<rect x="275" y="' + (by1 + 10) + '" width="130" height="24" rx="12" fill="rgba(255,255,255,0.9)" stroke="#0F6E3F" stroke-width="1"/>' +
+              '<text x="340" y="' + (by1 + 26) + '" text-anchor="middle" fill="#0A4E2C">العرض: ' + escapeHtml(W) + ' م</text>' +
+              '<rect x="' + (bx0 - 54) + '" y="' + Math.round(by0 + bh * 0.45) + '" width="92" height="24" rx="12" fill="rgba(255,255,255,0.9)" stroke="#8B4B24" stroke-width="1"/>' +
+              '<text x="' + (bx0 - 8) + '" y="' + Math.round(by0 + bh * 0.45 + 16) + '" text-anchor="middle" fill="#5E2F13">الارتفاع: ' + escapeHtml(H) + ' م</text>' +
+              '<rect x="24" y="330" width="118" height="24" rx="12" fill="rgba(255,255,255,0.9)" stroke="#0F6E3F" stroke-width="1"/>' +
+              '<text x="83" y="346" text-anchor="middle" fill="#0A4E2C">الطول: ' + escapeHtml(L) + ' م</text>' +
+            '</g>' +
+            // Top Recommendation Pill inside Scene
+            '<rect x="170" y="14" width="340" height="30" rx="15" fill="rgba(15,110,63,0.92)"/>' +
+            '<text x="340" y="34" text-anchor="middle" font-family="Cairo,sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">' + escapeHtml(primaryLabel) + '</text>' +
+          '</svg>' +
+        '</div>' +
+        '<p class="sh-subtitle" style="margin:0;font-size:12.5px;text-align:center;">المشهد يتغير فورياً حسب الأبعاد ونوع الجدار (' + (isClay ? 'جدار طين — سماكة ورقبة 58 سم' : 'جدار مسلح — رقبة مدمجة 30 سم') + ').</p>';
+    }
+
+    function buildRoomResultsHtml(evalOut) {
+      if (!evalOut.valid) {
+        return evalOut.error ? '<div class="tool-alert-note">' + escapeHtml(evalOut.error) + '</div>' : '';
+      }
       var cardsHtml = evalOut.recommendations.map(function (rec) {
         var p = rec.product;
         var specs = cmp ? cmp.getEffectiveSpecsMap(p) : (p.specifications || {});
@@ -1859,16 +1980,15 @@
         '</article>';
       }).join('');
 
-      resultsHtml =
-        '<div class="tool-glass-card" style="margin-top:20px;border-radius:20px;padding:22px;">' +
-          '<h2 style="margin:0 0 6px;font-size:19px;">النتيجة المعتمدة للغرفة (المساحة: ' + evalOut.area.toFixed(1) + ' م² • نوع الجدار: ' + (rf.wall === 'clay' ? 'جدار طين' : 'جدار مسلح') + ')</h2>' +
-          (evalOut.heightAdvisory ? '<div class="tool-alert-note">' + escapeHtml(evalOut.heightAdvisory) + '</div>' : '') +
-          (evalOut.note ? '<div class="tool-alert-note">' + escapeHtml(evalOut.note) + '</div>' : '') +
-          '<div class="tool-results-grid">' + cardsHtml + '</div>' +
-        '</div>';
-    } else if (evalOut.error) {
-      resultsHtml = '<div class="tool-alert-note">' + escapeHtml(evalOut.error) + '</div>';
+      return '<div class="tool-glass-card" style="margin-top:22px;border-radius:22px;padding:24px;">' +
+        '<h2 style="margin:0 0 6px;font-size:19px;">النتيجة المعتمدة للغرفة (المساحة: ' + evalOut.area.toFixed(1) + ' م² • نوع الجدار: ' + (rf.wall === 'clay' ? 'جدار طين' : 'جدار مسلح') + ')</h2>' +
+        (evalOut.heightAdvisory ? '<div class="tool-alert-note">' + escapeHtml(evalOut.heightAdvisory) + '</div>' : '') +
+        (evalOut.note ? '<div class="tool-alert-note">' + escapeHtml(evalOut.note) + '</div>' : '') +
+        '<div class="tool-results-grid">' + cardsHtml + '</div>' +
+      '</div>';
     }
+
+    var evalOut = tools ? tools.evaluateRoomRecommendation(rf.length, rf.width, rf.height, rf.wall, pool) : { valid: false };
 
     main.innerHTML =
       '<div class="cat-banner"><div class="cat-banner-inner">' +
@@ -1877,61 +1997,140 @@
           '<span class="crumb-sep">/</span><span class="crumb-current">اعثر على المكيف المناسب لغرفتك</span>' +
         '</div>' +
         '<h1 class="cat-title">اعثر على المكيف المناسب لغرفتك</h1>' +
-        '<p class="sh-subtitle" style="margin:6px 0 0;">ترشيح دقيق مبني فقط على مساحات التغطية المعتمدة في كتالوجات المصنع (12 م² خمس • 18 م² ربع • 24 م² ثلث • 160 م² كبير).</p>' +
+        '<p class="sh-subtitle" style="margin:6px 0 0;">معاينة تفاعلية للغرفة والجدران لترشيح المكيف الصحراوي المعتمد وفق مساحات المصنع (12 م² خمس • 18 م² ربع • 24 م² ثلث • 160 م² كبير).</p>' +
       '</div></div>' +
       '<div class="tool-page-wrap">' +
-        '<form class="tool-glass-card" id="rf-form" style="border-radius:20px;padding:24px;">' +
-          '<div class="tool-form-grid">' +
-            '<div class="form-group"><label for="rf-len">طول الغرفة (بالمتر)</label><input id="rf-len" class="form-control" type="number" step="0.1" min="0.5" value="' + escapeHtml(rf.length) + '" required></div>' +
-            '<div class="form-group"><label for="rf-wid">عرض الغرفة (بالمتر)</label><input id="rf-wid" class="form-control" type="number" step="0.1" min="0.5" value="' + escapeHtml(rf.width) + '" required></div>' +
-            '<div class="form-group"><label for="rf-hei">ارتفاع الغرفة (بالمتر)</label><input id="rf-hei" class="form-control" type="number" step="0.1" min="1" value="' + escapeHtml(rf.height) + '" required></div>' +
-            '<div class="form-group"><label for="rf-wall">نوع الجدار</label>' +
-              '<select id="rf-wall" class="form-control">' +
+        '<div class="rf-workbench">' +
+          '<form class="rf-controls-card tool-glass-card" id="rf-form">' +
+            '<div class="rf-slider-row">' +
+              '<div class="rf-slider-head"><label for="rf-len">طول الغرفة (متر)</label><span class="rf-slider-val" id="rf-len-val">' + escapeHtml(rf.length) + ' م</span></div>' +
+              '<input id="rf-len-range" class="rf-range" type="range" min="1" max="15" step="0.5" value="' + escapeHtml(rf.length) + '" aria-label="شريط طول الغرفة">' +
+              '<input id="rf-len" class="form-control" type="number" step="0.1" min="0.5" value="' + escapeHtml(rf.length) + '" required>' +
+            '</div>' +
+            '<div class="rf-slider-row">' +
+              '<div class="rf-slider-head"><label for="rf-wid">عرض الغرفة (متر)</label><span class="rf-slider-val" id="rf-wid-val">' + escapeHtml(rf.width) + ' م</span></div>' +
+              '<input id="rf-wid-range" class="rf-range" type="range" min="1" max="15" step="0.5" value="' + escapeHtml(rf.width) + '" aria-label="شريط عرض الغرفة">' +
+              '<input id="rf-wid" class="form-control" type="number" step="0.1" min="0.5" value="' + escapeHtml(rf.width) + '" required>' +
+            '</div>' +
+            '<div class="rf-slider-row">' +
+              '<div class="rf-slider-head"><label for="rf-hei">ارتفاع الغرفة (متر)</label><span class="rf-slider-val" id="rf-hei-val">' + escapeHtml(rf.height) + ' م</span></div>' +
+              '<input id="rf-hei-range" class="rf-range" type="range" min="2.2" max="6" step="0.1" value="' + escapeHtml(rf.height) + '" aria-label="شريط ارتفاع الغرفة">' +
+              '<input id="rf-hei" class="form-control" type="number" step="0.1" min="1" value="' + escapeHtml(rf.height) + '" required>' +
+            '</div>' +
+            '<div class="rf-slider-row">' +
+              '<div class="rf-slider-head"><label for="rf-wall">نوع جدار الغرفة</label></div>' +
+              '<div class="rf-wall-pills">' +
+                '<button type="button" class="rf-wall-pill' + (rf.wall === 'musallah' ? ' active' : '') + '" data-rf-wall="musallah">جدار مسلح (30 سم)</button>' +
+                '<button type="button" class="rf-wall-pill' + (rf.wall === 'clay' ? ' active' : '') + '" data-rf-wall="clay">جدار طين (58 سم)</button>' +
+              '</div>' +
+              '<select id="rf-wall" class="sr-only" aria-label="اختيار نوع الجدار">' +
                 '<option value="musallah"' + (rf.wall === 'musallah' ? ' selected' : '') + '>جدار مسلح (عمق الرقبة 30 سم)</option>' +
                 '<option value="clay"' + (rf.wall === 'clay' ? ' selected' : '') + '>جدار طين (عمق الرقبة 58 سم)</option>' +
               '</select>' +
             '</div>' +
+            '<button type="submit" class="btn-primary">' + svgIcon('tune', 18) + '<span>تأكيد المقاس وعرض الترشيح</span></button>' +
+          '</form>' +
+          '<div class="rf-stage-card tool-glass-card" id="rf-stage-slot">' +
+            buildRealRoomSceneHtml(evalOut) +
           '</div>' +
-          '<button type="submit" class="btn-primary" style="margin-top:8px;">' + svgIcon('tune', 18) + '<span>احسب المكيف المناسب الآن</span></button>' +
-        '</form>' +
-        resultsHtml +
+        '</div>' +
+        '<div id="rf-results-slot">' + buildRoomResultsHtml(evalOut) + '</div>' +
       '</div>';
 
+    function bindResultActions(curEval) {
+      var resSlot = document.getElementById('rf-results-slot');
+      if (!resSlot) return;
+      resSlot.querySelectorAll('[data-rf-view]').forEach(function (b) {
+        b.addEventListener('click', function () { navigate('/product/' + b.getAttribute('data-rf-view')); });
+      });
+      resSlot.querySelectorAll('[data-rf-cmp]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var pid = b.getAttribute('data-rf-cmp');
+          var p = pool.find(function (x) { return x.id === pid; });
+          if (p) toggleCompareProduct(p);
+        });
+      });
+      resSlot.querySelectorAll('[data-rf-wa]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var pid = b.getAttribute('data-rf-wa');
+          var p = pool.find(function (x) { return x.id === pid; });
+          if (!p) return;
+          var extra = 'أبعاد الغرفة المدخلة: ' + state.roomFinder.length + 'م × ' + state.roomFinder.width + 'م × ارتفاع ' + state.roomFinder.height + 'م (' + (curEval.area ? curEval.area.toFixed(1) : '') + ' م²) — نوع الجدار: ' + (state.roomFinder.wall === 'clay' ? 'طين' : 'مسلح') + '.';
+          var waUrl = window.ALSADEEQ_WHATSAPP.buildWhatsAppUri({
+            phone: waPhone,
+            product: p,
+            imageUrl: p.imageUrl,
+            imageIndex: 0,
+            extraNote: extra,
+            getText: getText
+          });
+          window.open(waUrl, '_blank', 'noopener');
+        });
+      });
+    }
+
+    function updateRoomLive() {
+      var nextEval = tools ? tools.evaluateRoomRecommendation(rf.length, rf.width, rf.height, rf.wall, pool) : { valid: false };
+      var lv = document.getElementById('rf-len-val');
+      var wv = document.getElementById('rf-wid-val');
+      var hv = document.getElementById('rf-hei-val');
+      if (lv) lv.textContent = rf.length + ' م';
+      if (wv) wv.textContent = rf.width + ' م';
+      if (hv) hv.textContent = rf.height + ' م';
+      var stageSlot = document.getElementById('rf-stage-slot');
+      var resSlot = document.getElementById('rf-results-slot');
+      if (stageSlot) stageSlot.innerHTML = buildRealRoomSceneHtml(nextEval);
+      if (resSlot) resSlot.innerHTML = buildRoomResultsHtml(nextEval);
+      bindResultActions(nextEval);
+    }
+
     document.getElementById('rf-home').addEventListener('click', function () { navigate('/'); });
+    bindResultActions(evalOut);
+
+    var lenNum = document.getElementById('rf-len');
+    var lenRng = document.getElementById('rf-len-range');
+    var widNum = document.getElementById('rf-wid');
+    var widRng = document.getElementById('rf-wid-range');
+    var heiNum = document.getElementById('rf-hei');
+    var heiRng = document.getElementById('rf-hei-range');
+    var wallSel = document.getElementById('rf-wall');
+
+    function wirePair(numEl, rngEl, field) {
+      numEl.addEventListener('input', function () {
+        rf[field] = numEl.value;
+        if (rngEl && numEl.value) rngEl.value = Math.max(Number(rngEl.min), Math.min(Number(rngEl.max), Number(numEl.value)));
+        updateRoomLive();
+      });
+      rngEl.addEventListener('input', function () {
+        rf[field] = rngEl.value;
+        numEl.value = rngEl.value;
+        updateRoomLive();
+      });
+    }
+    wirePair(lenNum, lenRng, 'length');
+    wirePair(widNum, widRng, 'width');
+    wirePair(heiNum, heiRng, 'height');
+
+    function setWall(val) {
+      rf.wall = val;
+      wallSel.value = val;
+      main.querySelectorAll('[data-rf-wall]').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-rf-wall') === val);
+      });
+      updateRoomLive();
+    }
+    wallSel.addEventListener('change', function () { setWall(wallSel.value); });
+    main.querySelectorAll('[data-rf-wall]').forEach(function (btn) {
+      btn.addEventListener('click', function () { setWall(btn.getAttribute('data-rf-wall')); });
+    });
+
     document.getElementById('rf-form').addEventListener('submit', function (e) {
       e.preventDefault();
-      state.roomFinder.length = document.getElementById('rf-len').value;
-      state.roomFinder.width = document.getElementById('rf-wid').value;
-      state.roomFinder.height = document.getElementById('rf-hei').value;
-      state.roomFinder.wall = document.getElementById('rf-wall').value;
-      renderCurrentRoute();
-    });
-    main.querySelectorAll('[data-rf-view]').forEach(function (b) {
-      b.addEventListener('click', function () { navigate('/product/' + b.getAttribute('data-rf-view')); });
-    });
-    main.querySelectorAll('[data-rf-cmp]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var pid = b.getAttribute('data-rf-cmp');
-        var p = pool.find(function (x) { return x.id === pid; });
-        if (p) toggleCompareProduct(p);
-      });
-    });
-    main.querySelectorAll('[data-rf-wa]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var pid = b.getAttribute('data-rf-wa');
-        var p = pool.find(function (x) { return x.id === pid; });
-        if (!p) return;
-        var extra = 'أبعاد الغرفة المدخلة: ' + state.roomFinder.length + 'م × ' + state.roomFinder.width + 'م × ارتفاع ' + state.roomFinder.height + 'م (' + (evalOut.area ? evalOut.area.toFixed(1) : '') + ' م²) — نوع الجدار: ' + (state.roomFinder.wall === 'clay' ? 'طين' : 'مسلح') + '.';
-        var waUrl = window.ALSADEEQ_WHATSAPP.buildWhatsAppUri({
-          phone: waPhone,
-          product: p,
-          imageUrl: p.imageUrl,
-          imageIndex: 0,
-          extraNote: extra,
-          getText: getText
-        });
-        window.open(waUrl, '_blank', 'noopener');
-      });
+      rf.length = lenNum.value;
+      rf.width = widNum.value;
+      rf.height = heiNum.value;
+      rf.wall = wallSel.value;
+      updateRoomLive();
     });
   }
 
