@@ -74,7 +74,7 @@ window.ALSADEEQ_DEFAULTS = {
     whatsappCatalogUrl: 'https://wa.me/c/967777416219',
 
     categoryDescriptionHeading: 'وصف منتجات القسم',
-    airConditionersHeading: 'اقسام المكيفات بالاحجام المختلفة',
+    airConditionersHeading: 'اقسام المنتج (7)',
     subcategoriesSectionTitle: 'الأقسام الفرعية',
     categoryProductsHeadingPrefix: 'منتجات القسم',
     categoryShowAllPrefix: 'عرض جميع منتجات',

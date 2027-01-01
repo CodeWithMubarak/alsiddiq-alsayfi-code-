@@ -1086,8 +1086,12 @@
         '</div>';
     }
 
+    var rawAcHead = String(getText('airConditionersHeading') || '').trim();
+    var acHeadingText = (!rawAcHead || rawAcHead.indexOf('الأحجام') !== -1 || rawAcHead.indexOf('الاحجام') !== -1)
+      ? ('اقسام المنتج (' + products.length + ')')
+      : rawAcHead;
     var sectionTitleHtml = (categoryId === 'air_conditioners')
-      ? '<h2 class="cat-ac-heading">' + escapeHtml(getText('airConditionersHeading')) + '</h2>'
+      ? '<h2 class="cat-ac-heading">' + escapeHtml(acHeadingText) + '</h2>'
       : '<div class="cat-products-head"><h2 class="cat-products-heading">' + escapeHtml(getText('categoryProductsHeadingPrefix')) + ' (' + products.length + ')</h2><span class="cat-products-sub">' + escapeHtml(getText('categoryShowAllPrefix')) + ' ' + escapeHtml(cat.title) + '</span></div>';
 
     var btnLabel = getText('productCardGalleryBtn', 'عرض كافة صور المنتج او الاستفسار');
