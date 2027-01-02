@@ -1,6 +1,6 @@
 // Exact mirror of lib/data/services/whatsapp_inquiry_helper.dart
 window.ALSADEEQ_WHATSAPP = (function () {
-  var PUBLIC_ORIGIN = 'https://codewithmubarak.github.io/alsadeeq-alsayfi';
+  var PUBLIC_ORIGIN = 'https://alsadeeq-alsayfi.github.io';
   var DEFAULT_PHONE = '777416219';
 
   var SUBJECT_PRICE = 'السعر والتوفر';
